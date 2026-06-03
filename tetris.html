@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tetris Responsivo Pro</title>
+    <style>
+        /* Variáveis de Cores e Estilo do Tema */
+        :root {
+            --bg-dark: #07080c;
+            --card-dark: #0f111a;
+            --border-color: #1e2235;
+            --text-bright: #ffffff;
+            --text-dim: #798396;
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff007f;
+            --neon-yellow: #ffeb3b;
+        }
+
+        /* Configurações Globais */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-bright);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; /* Evita rolagem acidental no mobile */
+        }
+
+        /* Estrutura Principal de Layout */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100vh;
+            max-width: 950px;
+            padding: 10px;
+            justify-content: space-between;
+        }
+
+        /* Top Bar de Status - Exclusivo Mobile */
+        .mobile-header {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background-color: var(--card-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px;
+            height: 9vh;
+            min-height: 60px;
+        }
+
+        .mobile-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mobile-stat .label {
+            font-size: 9px;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .mobile-stat .val {
+            font-size: 16px;
+            font-weight: bold;
+            font-family: monospace;
+            color: var(--text-bright);
+        }
+
+        .preview-box {
+            width: 50px;
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Área do Tabuleiro do Jogo */
+        .main-layout {
+            display: flex;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin: 10px 0;
+            height: 58vh;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            height: 100%;
+            aspect-ratio: 1 / 2;
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            background-color: #030406;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Sidebar - Exclusiva para Computador/Telas Maiores */
+        .desktop-sidebar {
+            display: none;
+        }
+
+        /* Telas de Overlay */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(3, 4, 6, 0.96);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        .logo-neon {
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+            text-shadow: 0 0 15px rgba(0, 240, 255, 0.25);
+        }
+
+        .menu-btn {
+            background: linear-gradient(135deg, var(--neon-cyan), #0066ff);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 5px 20px rgba(0, 240, 255, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        .final-score-container {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .final-score-container p {
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: 1.5px;
+            margin-bottom: 5px;
+        }
+
+        .final-score-container span {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--neon-pink);
+            font-family: monospace;
+        }
+
+        /* Controles Virtuais do Mobile */
+        .mobile-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 25vh;
+            min-height: 155px;
+            background-color: var(--card-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 12px;
+            gap: 15px;
+        }
+
+        .dpad {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex: 1.2;
+        }
+
+        .dpad-vertical {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 0.8;
+            width: 100%;
+        }
+
+        .ctrl-btn {
+            background-color: #151824;
+            border: 1px solid #23273b;
+            color: var(--text-bright);
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            touch-action: manipulation; /* Evita zoom por duplo clique */
+        }
+
+        /* Tamanhos do D-pad */
+        .btn-left, .btn-right, .btn-up, .btn-down {
+            width: 52px;
+            height: 52px;
+        }
+
+        /* Ativação por toque */
+        .btn-left:active, .btn-right:active, .btn-up:active, .btn-down:active {
+            background-color: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+            border-color: var(--neon-cyan);
+        }
+
+        .btn-drop, .btn-pause {
+            height: 48px;
+            width: 100%;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        .btn-drop {
+            border-color: rgba(255, 0, 127, 0.4);
+        }
+
+        .btn-drop:active {
+            background-color: var(--neon-pink);
+            color: #000;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.6);
+            border-color: var(--neon-pink);
+        }
+
+        .btn-pause {
+            border-color: rgba(255, 170, 0, 0.4);
+        }
+
+        .btn-pause:active {
+            background-color: var(--neon-yellow);
+            color: #000;
+            box-shadow: 0 0 15px rgba(255, 235, 59, 0.6);
+            border-color: var(--neon-yellow);
+        }
+
+        /* CONFIGURAÇÃO PARA COMPUTADOR / TELAS GRANDES (>= 768px) */
+        @media (min-width: 768px) {
+            .game-container {
+                flex-direction: row;
+                height: auto;
+                max-height: 95vh;
+                justify-content: center;
+                align-items: stretch;
+                padding: 25px;
+                background-color: var(--card-dark);
+                border: 1px solid var(--border-color);
+                border-radius: 20px;
+                box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+            }
+
+            .mobile-header {
+                display: none; /* Esconde topo mobile no desktop */
+            }
+
+            .mobile-controls {
+                display: none; /* Esconde controles virtuais no desktop */
+            }
+
+            .main-layout {
+                height: 550px;
+                margin: 0;
+            }
+
+            .canvas-wrapper {
+                width: 275px;
+                height: 550px;
+            }
+
+            .desktop-sidebar {
+                display: flex;
+                flex-direction: column;
+                width: 220px;
+                justify-content: space-between;
+                gap: 15px;
+            }
+
+            .sidebar-panel {
+                background-color: var(--bg-dark);
+                border: 1px solid var(--border-color);
+                border-radius: 12px;
+                padding: 15px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .sidebar-label {
+                font-size: 10px;
+                color: var(--text-dim);
+                letter-spacing: 1.5px;
+                font-weight: bold;
+                margin-bottom: 10px;
+                text-transform: uppercase;
+                text-align: center;
+            }
+
+            .next-preview-container {
+                width: 90px;
+                height: 90px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                background-color: #030406;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+            }
+
+            .stats-panel {
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .sidebar-stat {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+                padding-bottom: 5px;
+            }
+
+            .sidebar-stat:last-child {
+                border-bottom: none;
+                padding-bottom: 0;
+            }
+
+            .sidebar-stat .sidebar-label {
+                margin-bottom: 0;
+            }
+
+            .sidebar-val {
+                font-size: 18px;
+                font-weight: bold;
+                font-family: monospace;
+                color: var(--neon-cyan);
+            }
+
+            .controls-panel {
+                align-items: stretch;
+                font-size: 10px;
+            }
+
+            .ctrl-row {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 5px;
+                color: var(--text-dim);
+            }
+
+            .ctrl-row:last-child {
+                margin-bottom: 0;
+            }
+
+            .ctrl-row span:first-child {
+                font-weight: bold;
+                color: var(--neon-cyan);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- Topo para Dispositivos Móveis -->
+        <div class="mobile-header">
+            <div class="mobile-stat">
+                <span class="label">Pontos</span>
+                <span id="score-mobile" class="val">0</span>
+            </div>
+            <div class="mobile-stat">
+                <span class="label">Nível</span>
+                <span id="level-mobile" class="val">1</span>
+            </div>
+            <div class="mobile-stat">
+                <span class="label">Linhas</span>
+                <span id="lines-mobile" class="val">0</span>
+            </div>
+            <div class="mobile-stat">
+                <span class="label">Próximo</span>
+                <div class="preview-box">
+                    <canvas id="canvas-next-mobile" width="50" height="45"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Área Central de Jogo -->
+        <div class="main-layout">
+            <div class="canvas-wrapper">
+                <canvas id="game-canvas" width="300" height="600"></canvas>
+                
+                <!-- Overlay de Tela Inicial -->
+                <div id="start-overlay" class="overlay">
+                    <h1 class="logo-neon">TETRIS</h1>
+                    <button class="menu-btn" id="start-btn">Iniciar Jogo</button>
+                </div>
+                
+                <!-- Overlay de Jogo Pausado -->
+                <div id="pause-overlay" class="overlay" style="display: none;">
+                    <h1 class="logo-neon text-cyan" style="color: var(--neon-cyan);">PAUSADO</h1>
+                    <button class="menu-btn" id="resume-btn">Continuar</button>
+                </div>
+
+                <!-- Overlay de Fim de Jogo -->
+                <div id="gameover-overlay" class="overlay" style="display: none;">
+                    <h1 class="logo-neon text-pink" style="color: var(--neon-pink);">GAME OVER</h1>
+                    <div class="final-score-container">
+                        <p>PONTUAÇÃO FINAL</p>
+                        <span id="score-final">0</span>
+                    </div>
+                    <button class="menu-btn" id="restart-btn">Jogar Novamente</button>
+                </div>
+            </div>
+
+            <!-- Sidebar para Desktop -->
+            <div class="desktop-sidebar">
+                <h1 class="logo-neon" style="text-align: center; font-size: 24px; margin-bottom: 0;">TETRIS</h1>
+                
+                <div class="sidebar-panel">
+                    <span class="sidebar-label">PRÓXIMA PEÇA</span>
+                    <div class="next-preview-container">
+                        <canvas id="canvas-next-desktop" width="90" height="90"></canvas>
+                    </div>
+                </div>
+
+                <div class="sidebar-panel stats-panel">
+                    <div class="sidebar-stat">
+                        <span class="sidebar-label">PONTOS</span>
+                        <span id="score-desktop" class="sidebar-val">0</span>
+                    </div>
+                    <div class="sidebar-stat">
+                        <span class="sidebar-label">NÍVEL</span>
+                        <span id="level-desktop" class="sidebar-val">1</span>
+                    </div>
+                    <div class="sidebar-stat">
+                        <span class="sidebar-label">LINHAS</span>
+                        <span id="lines-desktop" class="sidebar-val">0</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-panel controls-panel">
+                    <span class="sidebar-label">CONTROLES</span>
+                    <div class="ctrl-row"><span>← / →</span><span>Mover</span></div>
+                    <div class="ctrl-row"><span>↑</span><span>Rotacionar</span></div>
+                    <div class="ctrl-row"><span>↓</span><span>Queda Lenta</span></div>
+                    <div class="ctrl-row"><span>Espaço</span><span>Queda Rápida</span></div>
+                    <div class="ctrl-row"><span>Tecla P</span><span>Pausar</span></div>
+                </div>
+
+                <button class="menu-btn" id="desktop-pause-btn" style="width: 100%;">PAUSAR</button>
+            </div>
+        </div>
+
+        <!-- Controles Virtuais Touch (Exclusivo Mobile) -->
+        <div class="mobile-controls">
+            <div class="dpad">
+                <button class="ctrl-btn btn-left" id="ctrl-left">←</button>
+                <div class="dpad-vertical">
+                    <button class="ctrl-btn btn-up" id="ctrl-up">↑</button>
+                    <button class="ctrl-btn btn-down" id="ctrl-down">↓</button>
+                </div>
+                <button class="ctrl-btn btn-right" id="ctrl-right">→</button>
+            </div>
+            <div class="action-buttons">
+                <button class="ctrl-btn btn-drop" id="ctrl-drop">DROP</button>
+                <button class="ctrl-btn btn-pause" id="ctrl-pause">PAUSA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM e Setup Inicial de Canvas
+        const gameCanvas = document.getElementById('game-canvas');
+        const gameCtx = gameCanvas.getContext('2d');
+        const nextMobileCanvas = document.getElementById('canvas-next-mobile');
+        const nextMobileCtx = nextMobileCanvas.getContext('2d');
+        const nextDesktopCanvas = document.getElementById('canvas-next-desktop');
+        const nextDesktopCtx = nextDesktopCanvas.getContext('2d');
+
+        const BLOCK_SIZE = 30; // Resolução lógica da célula
+        const ARENA_WIDTH = 10;
+        const ARENA_HEIGHT = 20;
+
+        // Paleta de Cores para as Peças do Jogo
+        const COLORS = [
+            null,
+            '#00f0ff', // 1: I (Ciano)
+            '#ffeb3b', // 2: O (Amarelo)
+            '#9c27b0', // 3: T (Roxo)
+            '#4caf50', // 4: S (Verde)
+            '#f44336', // 5: Z (Vermelho)
+            '#2196f3', // 6: J (Azul)
+            '#ff9800'  // 7: L (Laranja)
+        ];
+
+        // Definição e Controle de Estados de Loop do Jogo
+        let arena = createMatrix(ARENA_WIDTH, ARENA_HEIGHT);
+        let player = {
+            pos: { x: 0, y: 0 },
+            matrix: null,
+            nextPiece: null
+        };
+
+        let score = 0;
+        let lines = 0;
+        let level = 1;
+        
+        const baseDropInterval = 1000; // Tempo inicial de queda da peça
+        let dropInterval = 1000;
+        let dropCounter = 0;
+        let lastTime = 0;
+        let animId = null;
+
+        let paused = false;
+        let gameOver = false;
+        let gameStarted = false;
+
+        // Fábrica de Matrizes das 7 Peças Oficiais
+        function createPiece(type) {
+            switch (type) {
+                case 'I':
+                    return [
+                        [0, 0, 0, 0],
+                        [1, 1, 1, 1],
+                        [0, 0, 0, 0],
+                        [0, 0, 0, 0]
+                    ];
+                case 'O':
+                    return [
+                        [2, 2],
+                        [2, 2]
+                    ];
+                case 'T':
+                    return [
+                        [0, 3, 0],
+                        [3, 3, 3],
+                        [0, 0, 0]
+                    ];
+                case 'S':
+                    return [
+                        [0, 4, 4],
+                        [4, 4, 0],
+                        [0, 0, 0]
+                    ];
+                case 'Z':
+                    return [
+                        [5, 5, 0],
+                        [0, 5, 5],
+                        [0, 0, 0]
+                    ];
+                case 'J':
+                    return [
+                        [6, 0, 0],
+                        [6, 6, 6],
+                        [0, 0, 0]
+                    ];
+                case 'L':
+                    return [
+                        [0, 0, 7],
+                        [7, 7, 7],
+                        [0, 0, 0]
+                    ];
+            }
+        }
+
+        // Gera matriz limpa de dimensões arbitrárias
+        function createMatrix(w, h) {
+            const matrix = [];
+            while (h--) {
+                matrix.push(new Array(w).fill(0));
+            }
+            return matrix;
+        }
+
+        // Desenha um bloco estático com efeitos de sombra e gradiente
+        function drawBlock(ctx, x, y, colorCode, size) {
+            const color = COLORS[colorCode];
+            ctx.fillStyle = color;
+            ctx.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+            
+            // Relevo - Brilho interno Superior e Esquerdo
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.fillRect(x * size + 1, y * size + 1, size - 2, 2);
+            ctx.fillRect(x * size + 1, y * size + 1, 2, size - 2);
+            
+            // Relevo - Sombra interna Inferior e Direita
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillRect(x * size + 1, (y + 1) * size - 3, size - 2, 2);
+            ctx.fillRect((x + 1) * size - 3, y * size + 1, 2, size - 2);
+        }
+
+        // Desenha os blocos transparentes da Ghost Piece (Guia de onde a peça vai cair)
+        function drawGhostBlock(ctx, x, y, colorCode, size) {
+            const color = COLORS[colorCode];
+            ctx.strokeStyle = color + '44'; // Célula semitransparente
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x * size + 2, y * size + 2, size - 4, size - 4);
+        }
+
+        // Utilitário para desenhar matrizes complexas de peças
+        function drawMatrix(ctx, matrix, offset, size = BLOCK_SIZE) {
+            matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        drawBlock(ctx, x + offset.x, y + offset.y, value, size);
+                    }
+                });
+            });
+        }
+
+        // Renderização das linhas de grade do fundo
+        function drawGrid() {
+            gameCtx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            gameCtx.lineWidth = 1;
+            for (let x = 0; x < gameCanvas.width; x += BLOCK_SIZE) {
+                gameCtx.beginPath();
+                gameCtx.moveTo(x, 0);
+                gameCtx.lineTo(x, gameCanvas.height);
+                gameCtx.stroke();
+            }
+            for (let y = 0; y < gameCanvas.height; y += BLOCK_SIZE) {
+                gameCtx.beginPath();
+                gameCtx.moveTo(0, y);
+                gameCtx.lineTo(gameCanvas.width, y);
+                gameCtx.stroke();
+            }
+        }
+
+        // Renderização Principal (Estágio de Pintura)
+        function draw() {
+            gameCtx.fillStyle = '#050608';
+            gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            drawGrid();
+            drawMatrix(gameCtx, arena, { x: 0, y: 0 });
+            
+            if (gameStarted && !gameOver) {
+                drawGhost();
+                drawMatrix(gameCtx, player.matrix, player.pos);
+            }
+        }
+
+        // Projeção da Guia de Queda (Ghost Piece)
+        function drawGhost() {
+            const ghost = {
+                pos: { x: player.pos.x, y: player.pos.y },
+                matrix: player.matrix
+            };
+            
+            while (!collide(arena, ghost)) {
+                ghost.pos.y++;
+            }
+            ghost.pos.y--; // Retorna um bloco acima do limite de colisão
+            
+            if (ghost.pos.y > player.pos.y) {
+                ghost.matrix.forEach((row, y) => {
+                    row.forEach((value, x) => {
+                        if (value !== 0) {
+                            drawGhostBlock(gameCtx, x + ghost.pos.x, y + ghost.pos.y, value, BLOCK_SIZE);
+                        }
+                    });
+                });
+            }
+        }
+
+        // Renderização da Prévia da Próxima Peça (Dual-Render Mobile e Desktop)
+        function drawNext() {
+            // Desenha prévia móvel
+            nextMobileCtx.clearRect(0, 0, nextMobileCanvas.width, nextMobileCanvas.height);
+            // Desenha prévia desktop
+            nextDesktopCtx.clearRect(0, 0, nextDesktopCanvas.width, nextDesktopCanvas.height);
+            
+            if (!player.nextPiece) return;
+            
+            const matrix = createPiece(player.nextPiece);
+            
+            // Render Mobile
+            const sizeMobile = 11;
+            const offsetMobile = {
+                x: (4 - matrix[0].length) / 2,
+                y: (4 - matrix.length) / 2
+            };
+            matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        drawBlock(nextMobileCtx, x + offsetMobile.x, y + offsetMobile.y, value, sizeMobile);
+                    }
+                });
+            });
+
+            // Render Desktop
+            const sizeDesktop = 20;
+            const offsetDesktop = {
+                x: (4 - matrix[0].length) / 2,
+                y: (4 - matrix.length) / 2
+            };
+            matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        drawBlock(nextDesktopCtx, x + offsetDesktop.x, y + offsetDesktop.y, value, sizeDesktop);
+                    }
+                });
+            });
+        }
+
+        // Validação de Colisão com Paredes ou Outros Blocos
+        function collide(arena, player) {
+            const [m, o] = [player.matrix, player.pos];
+            for (let y = 0; y < m.length; ++y) {
+                for (let x = 0; x < m[y].length; ++x) {
+                    if (m[y][x] !== 0 &&
+                       (arena[y + o.y] === undefined ||
+                        arena[y + o.y][x + o.x] === undefined ||
+                        arena[y + o.y][x + o.x] !== 0)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Consolida Peça no Tabuleiro (Fundir na Arena)
+        function merge(arena, player) {
+            player.matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        arena[y + player.pos.y][x + player.pos.x] = value;
+                    }
+                });
+            });
+        }
+
+        // Rotação de Matrizes de Peças
+        function rotate(matrix, dir) {
+            for (let y = 0; y < matrix.length; ++y) {
+                for (let x = 0; x < y; ++x) {
+                    [
+                        matrix[x][y],
+                        matrix[y][x],
+                    ] = [
+                        matrix[y][x],
+                        matrix[x][y],
+                    ];
+                }
+            }
+            if (dir > 0) {
+                matrix.forEach(row => row.reverse());
+            } else {
+                matrix.reverse();
+            }
+        }
+
+        // Movimentação do Jogador
+        function playerMove(dir) {
+            player.pos.x += dir;
+            if (collide(arena, player)) {
+                player.pos.x -= dir;
+            }
+        }
+
+        // Rotação do Jogador aplicando Wall Kick de proteção lateral
+        function playerRotate(dir) {
+            const originalX = player.pos.x;
+            rotate(player.matrix, dir);
+            
+            const kicks = [0, 1, -1, 2, -2];
+            for (let i = 0; i < kicks.length; i++) {
+                player.pos.x = originalX + kicks[i];
+                if (!collide(arena, player)) {
+                    return; // Encontrou espaço livre para rotação
+                }
+            }
+            
+            // Se falhar em todas as tentativas, desfaz a rotação
+            rotate(player.matrix, -dir);
+            player.pos.x = originalX;
+        }
+
+        // Descida de bloco controlada por tick de velocidade ou botão de queda lenta
+        function playerDrop() {
+            player.pos.y++;
+            if (collide(arena, player)) {
+                player.pos.y--;
+                merge(arena, player);
+                playerReset();
+                arenaSweep();
+                updateScoreDisplay();
+            }
+            dropCounter = 0;
+        }
+
+        // Queda Instantânea (Hard Drop)
+        function playerHardDrop() {
+            while (!collide(arena, player)) {
+                player.pos.y++;
+            }
+            player.pos.y--;
+            merge(arena, player);
+            playerReset();
+            arenaSweep();
+            updateScoreDisplay();
+            dropCounter = 0;
+        }
+
+        // Varredura e pontuação de linhas finalizadas
+        function arenaSweep() {
+            let rowCount = 0;
+            outer: for (let y = arena.length - 1; y >= 0; --y) {
+                for (let x = 0; x < arena[y].length; ++x) {
+                    if (arena[y][x] === 0) {
+                        continue outer;
+                    }
+                }
+                const row = arena.splice(y, 1)[0].fill(0);
+                arena.unshift(row);
+                ++y;
+                rowCount++;
+            }
+            
+            if (rowCount > 0) {
+                lines += rowCount;
+                
+                // Distribuição de bônus por combos de linhas eliminadas
+                const scores = [0, 100, 300, 500, 800];
+                score += (scores[rowCount] || 800) * level;
+                
+                // Evolui nível a cada 10 linhas limpas
+                level = Math.floor(lines / 10) + 1;
+                
+                // Incremento de velocidade de descida
+                dropInterval = Math.max(100, baseDropInterval - (level - 1) * 100);
+            }
+        }
+
+        // Spawn / Escolha da próxima peça
+        function playerReset() {
+            const pieces = 'ILJSZOT';
+            if (!player.nextPiece) {
+                player.nextPiece = pieces[Math.floor(Math.random() * pieces.length)];
+            }
+            
+            player.matrix = createPiece(player.nextPiece);
+            player.pos.y = 0;
+            player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+            
+            player.nextPiece = pieces[Math.floor(Math.random() * pieces.length)];
+            drawNext();
+            
+            // Valida condição de Game Over
+            if (collide(arena, player)) {
+                gameOver = true;
+                if (animId) cancelAnimationFrame(animId);
+                document.getElementById('score-final').innerText = score;
+                document.getElementById('gameover-overlay').style.display = 'flex';
+                updateScoreDisplay();
+            }
+        }
+
+        // Atualização e Replicação do Placar nas duas interfaces
+        function updateScoreDisplay() {
+            // Interface Mobile
+            document.getElementById('score-mobile').innerText = score;
+            document.getElementById('level-mobile').innerText = level;
+            document.getElementById('lines-mobile').innerText = lines;
+            
+            // Interface Desktop
+            document.getElementById('score-desktop').innerText = score;
+            document.getElementById('level-desktop').innerText = level;
+            document.getElementById('lines-desktop').innerText = lines;
+        }
+
+        // Loop principal baseado em Delta Time
+        function update(time = 0) {
+            if (paused || gameOver || !gameStarted) return;
+            
+            const deltaTime = time - lastTime;
+            lastTime = time;
+            
+            dropCounter += deltaTime;
+            if (dropCounter > dropInterval) {
+                playerDrop();
+            }
+            
+            draw();
+            animId = requestAnimationFrame(update);
+        }
+
+        // Gerenciamento de Pausa e Início de Jogo
+        function startGame() {
+            gameStarted = true;
+            document.getElementById('start-overlay').style.display = 'none';
+            resetGame();
+        }
+
+        function resetGame() {
+            arena.forEach(row => row.fill(0));
+            score = 0;
+            lines = 0;
+            level = 1;
+            dropInterval = baseDropInterval;
+            gameOver = false;
+            paused = false;
+            
+            document.getElementById('gameover-overlay').style.display = 'none';
+            document.getElementById('pause-overlay').style.display = 'none';
+            document.getElementById('start-overlay').style.display = 'none';
+            
+            updateScoreDisplay();
+            playerReset();
+            
+            lastTime = performance.now();
+            if (animId) cancelAnimationFrame(animId);
+            update();
+        }
+
+        function togglePause() {
+            if (!gameStarted || gameOver) return;
+            paused = !paused;
+            if (!paused) {
+                document.getElementById('pause-overlay').style.display = 'none';
+                lastTime = performance.now();
+                update();
+            } else {
+                document.getElementById('pause-overlay').style.display = 'flex';
+            }
+        }
+
+        function handleMainButtonClick() {
+            if (!gameStarted) {
+                startGame();
+            } else if (gameOver) {
+                resetGame();
+            } else {
+                togglePause();
+            }
+        }
+
+        // ASSINATURAS E BINDINGS DE CONTROLES
+
+        // 1. Controles Físicos do Computador (Teclado)
+        document.addEventListener('keydown', event => {
+            if (!gameStarted) return;
+            
+            if (event.key === 'p' || event.key === 'P') {
+                togglePause();
+                event.preventDefault();
+                return;
+            }
+            
+            if (paused || gameOver) return;
+            
+            switch (event.code) {
+                case 'ArrowLeft':
+                    playerMove(-1);
+                    event.preventDefault();
+                    break;
+                case 'ArrowRight':
+                    playerMove(1);
+                    event.preventDefault();
+                    break;
+                case 'ArrowDown':
+                    playerDrop();
+                    event.preventDefault();
+                    break;
+                case 'ArrowUp':
+                    playerRotate(1);
+                    event.preventDefault();
+                    break;
+                case 'Space':
+                    playerHardDrop();
+                    event.preventDefault();
+                    break;
+            }
+            draw();
+        });
+
+        // 2. Eventos Menu Overlays e Desktop Pause Button
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('resume-btn').addEventListener('click', togglePause);
+        document.getElementById('restart-btn').addEventListener('click', resetGame);
+        document.getElementById('desktop-pause-btn').addEventListener('click', togglePause);
+
+        // 3. Controles Virtuais Touch de Alta Velocidade (Efeito de Repetição de Toque)
+        function bindContinuousTouch(elementId, callbackAction) {
+            const btn = document.getElementById(elementId);
+            if (!btn) return;
+
+            let timeoutId = null;
+            let intervalId = null;
+            let hasTouched = false;
+
+            function triggerStart() {
+                if (paused || gameOver || !gameStarted) return;
+                callbackAction();
+                draw();
+
+                // Delay inicial para iniciar o auto-repeat (Delayed Auto Shift)
+                timeoutId = setTimeout(() => {
+                    intervalId = setInterval(() => {
+                        if (paused || gameOver || !gameStarted) {
+                            triggerStop();
+                            return;
+                        }
+                        callbackAction();
+                        draw();
+                    }, 60); // Frequência de repetição de comandos (milisegundos)
+                }, 200); // Milisegundos de retenção antes de iniciar repetição
+            }
+
+            function triggerStop() {
+                clearTimeout(timeoutId);
+                clearInterval(intervalId);
+            }
+
+            // Otimização para Mobile (Toque instantâneo, sem delay)
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                hasTouched = true;
+                triggerStart();
+            }, { passive: false });
+
+            btn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                triggerStop();
+            }, { passive: false });
+
+            btn.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                triggerStop();
+            }, { passive: false });
+
+            // Compatibilidade e Fallback para mouses no PC
+            btn.addEventListener('mousedown', (e) => {
+                if (hasTouched) return; // Prioriza toque se for celular
+                triggerStart();
+            });
+
+            btn.addEventListener('mouseup', () => {
+                if (hasTouched) return;
+                triggerStop();
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                if (hasTouched) return;
+                triggerStop();
+            });
+        }
+
+        // Toques isolados (disparo único por toque)
+        function bindSingleTouch(elementId, callbackAction) {
+            const btn = document.getElementById(elementId);
+            if (!btn) return;
+
+            let hasTouched = false;
+
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                hasTouched = true;
+                callbackAction();
+                draw();
+            }, { passive: false });
+
+            btn.addEventListener('click', (e) => {
+                if (hasTouched) {
+                    hasTouched = false;
+                    return;
+                }
+                callbackAction();
+                draw();
+            });
+        }
+
+        // Ativação dos mapeamentos móveis
+        bindContinuousTouch('ctrl-left', () => playerMove(-1));
+        bindContinuousTouch('ctrl-right', () => playerMove(1));
+        bindContinuousTouch('ctrl-down', () => playerDrop());
+        bindSingleTouch('ctrl-up', () => playerRotate(1));
+        bindSingleTouch('ctrl-drop', () => playerHardDrop());
+        bindSingleTouch('ctrl-pause', () => togglePause());
+
+        // Inicialização estática de telas e grade antes do carregamento
+        const tempPieces = 'ILJSZOT';
+        player.nextPiece = tempPieces[Math.floor(Math.random() * tempPieces.length)];
+        draw();
+        drawNext();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1729 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guard-Track | FATEC Jahu - GTI</title>
+    <!-- Tailwind CSS para estilização moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fatec: {
+                            red: '#b91c1c',
+                            blue: '#1e3a8a',
+                            dark: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js para relatórios em gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Fonte Inter do Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes scan-line {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+        .scanner-line { animation: scan-line 2s infinite linear; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Container do Toast (Notificações) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- TELA DE AUTENTICAÇÃO (LOGIN / CADASTRO) -->
+    <div id="section-auth" class="flex-1 flex items-center justify-center p-4 bg-slate-900 bg-cover bg-center relative" style="background-image: linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.95));">
+        <div class="max-w-md w-full bg-white/10 backdrop-blur-md p-8 rounded-2xl border border-white/10 shadow-2xl text-white">
+            
+            <!-- Header de Autenticação -->
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center p-3 bg-red-600 rounded-xl mb-3 shadow-lg shadow-red-600/30">
+                    <i data-lucide="shield" class="w-8 h-8 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">GUARD-TRACK</h1>
+                <p class="text-xs text-slate-400 mt-1">GTI - FATEC Jahu</p>
+            </div>
+
+            <!-- CARD DE LOGIN -->
+            <div id="auth-login-card" class="space-y-4">
+                <h2 class="text-lg font-semibold text-center text-slate-200">Acesse sua Conta</h2>
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">E-mail</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                            <input id="login-email" type="email" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 transition-colors text-sm" placeholder="exemplo@fatec.br">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Senha</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                            <input id="login-password" type="password" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 transition-colors text-sm" placeholder="••••••••">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 rounded-xl transition-colors shadow-lg shadow-red-600/25 mt-2 flex items-center justify-center gap-2 text-sm">
+                        Acessar Sistema <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <div class="text-center pt-2">
+                    <button onclick="toggleAuthMode('register')" class="text-xs text-red-400 hover:underline font-medium">Não tem uma conta? Cadastre-se aqui</button>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-white/5 text-center">
+                    <p class="text-[10px] text-slate-400 mb-2 font-medium uppercase tracking-wider">Acesso Rápido de Teste:</p>
+                    <div class="flex justify-center gap-2">
+                        <button onclick="quickLogin('admin')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-semibold text-red-400 transition-colors border border-slate-700">Entrar como Admin</button>
+                        <button onclick="quickLogin('guard')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-semibold text-blue-400 transition-colors border border-slate-700">Entrar como Guarda</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD DE CADASTRO -->
+            <div id="auth-register-card" class="hidden space-y-4">
+                <h2 class="text-lg font-semibold text-center text-slate-200">Crie sua Conta</h2>
+                <form id="register-form" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Nome Completo</label>
+                        <input id="reg-name" type="text" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl py-2 px-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 text-sm" placeholder="Ex: Lucas Ferreira">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">E-mail</label>
+                        <input id="reg-email" type="email" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl py-2 px-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 text-sm" placeholder="lucas@fatec.br">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Senha</label>
+                            <input id="reg-password" type="password" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl py-2 px-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 text-sm" placeholder="••••••••">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Tipo de Perfil</label>
+                            <select id="reg-role" onchange="toggleAdminKeyField(this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-3 text-white text-sm focus:outline-none focus:border-red-500">
+                                <option value="guard">Guarda / Vigilante</option>
+                                <option value="admin">Administrador</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Campo opcional de chave de segurança para registro de Admin -->
+                    <div id="admin-key-field" class="hidden">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Chave de Registro Admin (Padrão: FATEC123)</label>
+                        <input id="reg-admin-key" type="password" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl py-2 px-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 text-sm" placeholder="Chave de validação">
+                    </div>
+
+                    <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 rounded-xl transition-colors shadow-lg mt-3 flex items-center justify-center gap-2 text-sm">
+                        Confirmar Cadastro <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <div class="text-center pt-2">
+                    <button onclick="toggleAuthMode('login')" class="text-xs text-slate-300 hover:underline font-medium">Já possui conta? Faça o login</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- PAINEL PRINCIPAL (SIDEBAR + CONTEÚDO) -->
+    <div id="main-panel" class="hidden flex-1 flex flex-col md:flex-row">
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col border-r border-slate-800 shrink-0">
+            <!-- Header do Sidebar -->
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-red-600 rounded-lg">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm tracking-wide">GUARD-TRACK</h2>
+                        <span class="text-[10px] text-slate-400 font-medium">FATEC Jahu</span>
+                    </div>
+                </div>
+                <button onclick="logout()" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Identidade do Usuário -->
+            <div class="p-4 border-b border-slate-800 bg-slate-950/40">
+                <div class="flex items-center gap-3">
+                    <div id="avatar-container" class="w-10 h-10 rounded-full flex items-center justify-center border">
+                        <!-- Cor do circulo do avatar definida dinamicamente -->
+                        <i data-lucide="user" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <h4 id="user-display-name" class="font-semibold text-sm truncate">Nome do Usuário</h4>
+                        <span id="user-display-role" class="text-xs font-medium uppercase tracking-wider">Cargo</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navegação (Construída de forma estritamente separada via JS) -->
+            <nav id="sidebar-nav" class="flex-1 p-4 space-y-1 overflow-y-auto">
+                <!-- Links inseridos dinamicamente de acordo com o perfil -->
+            </nav>
+
+            <!-- Rodapé do Sidebar -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950/20 text-center">
+                <span class="text-[10px] text-slate-500 font-medium">GTI FATEC JAHU © 2026</span>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 flex flex-col overflow-hidden bg-slate-50">
+            <!-- Barra Superior -->
+            <header class="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between shrink-0">
+                <h3 id="view-title" class="font-bold text-lg text-slate-800">Visualização</h3>
+                <div class="flex items-center gap-3">
+                    <button id="admin-reset-btn" onclick="resetSystemData()" class="text-xs bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-600 px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Resetar Dados
+                    </button>
+                </div>
+            </header>
+
+            <!-- Área de Visualização Dinâmica -->
+            <div class="flex-1 overflow-y-auto p-6">
+                
+                <!-- VIEW 1: DASHBOARD (ADMIN APENAS) -->
+                <div id="view-dashboard" class="hidden space-y-6">
+                    <!-- Cards de Métricas Admin -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Vigilantes Cadastrados</span>
+                                <h3 id="stat-guards" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-blue-50 text-blue-600 rounded-lg"><i data-lucide="users" class="w-6 h-6"></i></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pontos de Patrulha</span>
+                                <h3 id="stat-checkpoints" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="map-pin" class="w-6 h-6"></i></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rondas Executadas</span>
+                                <h3 id="stat-patrols" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="shield-check" class="w-6 h-6"></i></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ocorrências Ativas</span>
+                                <h3 id="stat-incidents" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-red-50 text-red-600 rounded-lg"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- Gráficos de Controle -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+                            <h4 class="font-bold text-sm text-slate-700 mb-4 flex items-center gap-1.5"><i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-600"></i> Frequência de Verificações por Ponto</h4>
+                            <div class="h-64 relative">
+                                <canvas id="roundsChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                            <h4 class="font-bold text-sm text-slate-700 mb-4 flex items-center gap-1.5"><i data-lucide="pie-chart" class="w-4 h-4 text-red-600"></i> Incidentes por Categoria</h4>
+                            <div class="h-64 relative">
+                                <canvas id="incidentChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista Geral de Eventos -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-sm text-slate-700 mb-4 flex items-center gap-1.5"><i data-lucide="history" class="w-4 h-4 text-emerald-600"></i> Histórico Recente de Atividades</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="text-slate-400 border-b border-slate-100 pb-2">
+                                        <th class="py-2">Data/Hora</th>
+                                        <th class="py-2">Colaborador</th>
+                                        <th class="py-2">Ação/Evento</th>
+                                        <th class="py-2 text-right">Métrica/Detalhe</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-activity-log">
+                                    <!-- Conteúdo dinâmico via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: PAINEL DO VIGILANTE (GUARDA APENAS) -->
+                <div id="view-guard-home" class="hidden space-y-6">
+                    <div class="bg-gradient-to-r from-slate-800 to-slate-950 p-6 rounded-2xl text-white shadow-md">
+                        <h4 class="text-xl font-bold" id="guard-welcome-title">Olá, Vigilante!</h4>
+                        <p class="text-sm text-slate-400 mt-1">Acompanhe seu status de patrulhamento diário e escalas ativas de serviço.</p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                            <div class="bg-white/5 border border-white/10 p-4 rounded-xl">
+                                <span class="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Minhas Rondas</span>
+                                <span id="guard-stat-rondas" class="text-2xl font-bold mt-1 block">0</span>
+                            </div>
+                            <div class="bg-white/5 border border-white/10 p-4 rounded-xl">
+                                <span class="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Minhas Ocorrências</span>
+                                <span id="guard-stat-ocorr" class="text-2xl font-bold mt-1 block">0</span>
+                            </div>
+                            <div class="bg-white/5 border border-white/10 p-4 rounded-xl">
+                                <span class="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Status Geral</span>
+                                <span class="text-xs font-bold mt-2 inline-flex items-center gap-1.5 px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-lg">
+                                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span> Disponível
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h5 class="font-bold text-slate-700 text-sm flex items-center gap-1.5"><i data-lucide="navigation" class="text-emerald-600"></i> Iniciar Ronda Operacional</h5>
+                                <p class="text-xs text-slate-500 mt-2">Clique para iniciar o monitoramento dos pontos estratégicos designados no campus.</p>
+                            </div>
+                            <button onclick="switchView('patrol-simulation')" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-xl transition-colors text-xs shadow-md shadow-emerald-600/10 flex items-center justify-center gap-1.5">
+                                <i data-lucide="play" class="w-4 h-4"></i> Ir para Simulador de Ronda
+                            </button>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h5 class="font-bold text-slate-700 text-sm flex items-center gap-1.5"><i data-lucide="alert-circle" class="text-red-600"></i> Reportar Avaria ou Risco</h5>
+                                <p class="text-xs text-slate-500 mt-2">Documente problemas estruturais, invasões ou negligência encontrados nas dependências.</p>
+                            </div>
+                            <button onclick="switchView('incidents')" class="mt-4 w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-xl transition-colors text-xs shadow-md shadow-red-600/10 flex items-center justify-center gap-1.5">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Reportar Ocorrência
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h5 class="font-bold text-slate-700 text-sm mb-3 flex items-center gap-1.5"><i data-lucide="calendar" class="text-blue-600"></i> Minhas Próximas Escalas</h5>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="text-slate-400 border-b border-slate-100 pb-2 font-semibold">
+                                        <th class="pb-2">Dias</th>
+                                        <th class="pb-2">Horário</th>
+                                        <th class="pb-2">Posto / Zona</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="guard-home-shifts">
+                                    <!-- Preenchido via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: GESTÃO DE GUARDAS (ADMIN APENAS) -->
+                <div id="view-guards" class="hidden space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-700">Vigilantes e Administradores Cadastrados</h4>
+                        <button onclick="openModal('modal-guard')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-red-600/10">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Novo Colaborador
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="guards-container">
+                        <!-- Carregado via JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW 4: PONTOS DE RONDA (ADMIN APENAS) -->
+                <div id="view-checkpoints" class="hidden space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-700">Locais com Tag de Validação FATEC</h4>
+                        <button onclick="openModal('modal-checkpoint')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-red-600/10">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Novo Ponto
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="checkpoints-container">
+                        <!-- Carregado via JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW 5: SIMULADOR DE RONDA (COMUM / GUARDA) -->
+                <div id="view-patrol-simulation" class="hidden space-y-6">
+                    <!-- Configurações Iniciais da Ronda (Se não houver ronda ativa) -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-xl mx-auto text-center" id="sim-start-container">
+                        <div class="inline-flex items-center justify-center p-4 bg-emerald-50 text-emerald-600 rounded-full mb-4">
+                            <i data-lucide="navigation" class="w-10 h-10"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-slate-800">Pronto para Iniciar sua Patrulha?</h4>
+                        <p class="text-sm text-slate-500 mt-2">Inicie uma nova jornada de rondas eletrônicas para verificar as instalações do campus de FATEC Jahu.</p>
+                        
+                        <div class="mt-4 p-4 bg-slate-50 rounded-xl text-left border border-slate-100">
+                            <span class="text-xs text-slate-400 block font-bold uppercase tracking-wider">Vigilante Ativo</span>
+                            <span id="sim-operator-name" class="font-bold text-slate-700 text-sm">-</span>
+                        </div>
+
+                        <button onclick="startActivePatrol()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/10">
+                            <i data-lucide="play" class="w-4 h-4"></i> Iniciar Ronda Eletrônica
+                        </button>
+                    </div>
+
+                    <!-- Interface de Monitoramento da Ronda Ativa -->
+                    <div class="hidden bg-white rounded-xl border border-slate-200 shadow-sm max-w-xl mx-auto overflow-hidden" id="sim-active-container">
+                        <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-3 h-3 bg-emerald-500 rounded-full animate-ping"></div>
+                                <div>
+                                    <h4 class="font-bold text-sm">Ronda de Segurança em Curso</h4>
+                                    <p class="text-xs text-slate-400" id="sim-active-guard-name">Operador: -</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-400 font-semibold uppercase block">Tempo</span>
+                                <span class="font-mono text-lg font-bold text-emerald-400" id="sim-active-timer">00:00</span>
+                            </div>
+                        </div>
+
+                        <div class="p-6 space-y-5">
+                            <div>
+                                <h5 class="font-bold text-slate-700 text-xs uppercase tracking-wider mb-3">Roteiro de Validações</h5>
+                                <div class="space-y-3" id="sim-active-checkpoints">
+                                    <!-- Carregado via JS -->
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-slate-100 flex justify-between gap-3">
+                                <button onclick="cancelActivePatrol()" class="text-slate-500 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl text-xs font-semibold transition-colors">Cancelar Ronda</button>
+                                <button onclick="finishActivePatrol()" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-xl text-xs font-semibold transition-colors shadow-md shadow-red-600/10">Encerrar e Enviar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 6: OCORRÊNCIAS (ADMIN / GUARDA) -->
+                <div id="view-incidents" class="hidden space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-700">Controle de Incidentes</h4>
+                        <button onclick="openModal('modal-incident')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-red-600/10">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Novo Registro
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <!-- Filtro de Ocorrências -->
+                        <div class="p-4 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filtrar Status:
+                            </div>
+                            <div class="flex gap-1.5 ml-2">
+                                <button onclick="filterIncidents('todos')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 transition-colors">Todos</button>
+                                <button onclick="filterIncidents('Pendente')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg text-xs font-medium text-red-600 transition-colors">Pendente</button>
+                                <button onclick="filterIncidents('Investigando')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 rounded-lg text-xs font-medium text-amber-600 transition-colors">Investigando</button>
+                                <button onclick="filterIncidents('Resolvido')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-xs font-medium text-emerald-600 transition-colors">Resolvido</button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="text-slate-400 border-b border-slate-100 pb-2 bg-slate-50/50">
+                                        <th class="p-4">Código</th>
+                                        <th class="p-4">Data/Hora</th>
+                                        <th class="p-4">Descrição da Ocorrência</th>
+                                        <th class="p-4">Gravidade</th>
+                                        <th class="p-4">Reportado Por</th>
+                                        <th class="p-4">Status</th>
+                                        <th class="p-4 text-right">Controle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incidents-table-body">
+                                    <!-- Carregado via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 7: ESCALAS DE TURNO (ADMIN / GUARDA) -->
+                <div id="view-shifts" class="hidden space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-700">Tabela de Planejamento de Turnos</h4>
+                        <button id="add-shift-btn" onclick="openModal('modal-shift')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-red-600/10">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Escala
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="text-slate-400 border-b border-slate-100 pb-2 bg-slate-50/50">
+                                        <th class="p-4">Vigilante de Plantão</th>
+                                        <th class="p-4">Dias de Trabalho</th>
+                                        <th class="p-4">Horário de Atuação</th>
+                                        <th class="p-4">Local/Posto Designado</th>
+                                        <th class="p-4 text-right" id="th-shift-action">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="shifts-table-body">
+                                    <!-- Carregado via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 8: SOBRE O PROJETO -->
+                <div id="view-about" class="hidden space-y-6 max-w-4xl mx-auto">
+                    <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex items-center gap-4">
+                            <div class="p-3 bg-red-600 rounded-2xl text-white">
+                                <i data-lucide="shield" class="w-10 h-10"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-bold text-slate-800">Guard-Track</h3>
+                                <p class="text-sm text-slate-500 font-medium">Fatec Jahu - Curso de Gestão de Tecnologia da Informação (GTI)</p>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-6">
+                            <h4 class="font-bold text-slate-700 mb-2">Sobre o Projeto</h4>
+                            <p class="text-slate-600 text-sm leading-relaxed">
+                                O **Guard-Track** é uma solução de monitoramento de segurança eletrônica com focagem acadêmica, focada no patrulhamento em tempo real das dependências de complexos de ensino. A arquitetura centralizada nesta SPA assegura de forma imediata a integridade e histórico de dados operacionais cruciais de ronda.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                <h5 class="font-bold text-xs text-slate-400 uppercase tracking-wider mb-2">Estrutura de Desenvolvimento</h5>
+                                <ul class="text-sm space-y-1.5 font-medium text-slate-600">
+                                    <li class="flex items-center gap-2"><div class="w-1.5 h-1.5 bg-red-600 rounded-full"></div> HTML5 Semântico / SPA</li>
+                                    <li class="flex items-center gap-2"><div class="w-1.5 h-1.5 bg-red-600 rounded-full"></div> Tailwind CSS Engine</li>
+                                    <li class="flex items-center gap-2"><div class="w-1.5 h-1.5 bg-red-600 rounded-full"></div> JavaScript nativo com persistência LocalStorage</li>
+                                    <li class="flex items-center gap-2"><div class="w-1.5 h-1.5 bg-red-600 rounded-full"></div> Chart.js para Business Intelligence</li>
+                                    <li class="flex items-center gap-2"><div class="w-1.5 h-1.5 bg-red-600 rounded-full"></div> QR Code API integrada</li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 flex flex-col justify-between">
+                                <div>
+                                    <h5 class="font-bold text-xs text-slate-400 uppercase tracking-wider mb-2">Desenvolvedor</h5>
+                                    <p class="text-sm text-slate-700 font-semibold mb-1">João Paulo Ornellas</p>
+                                    <p class="text-xs text-slate-500">GTI FATEC JAHU</p>
+                                </div>
+                                <div class="pt-4 border-t border-slate-200 mt-4">
+                                    <span class="text-xs text-slate-400 block font-medium">Trabalho Prático Acadêmico</span>
+                                    <span class="text-xs text-slate-400 font-medium">Jaú/SP</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DE CADASTRO/EDIÇÃO DE COLABORADORES (ADMIN) -->
+    <div id="modal-guard" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="font-bold text-slate-800">Cadastrar Colaborador</h4>
+                <button onclick="closeModal('modal-guard')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-guard" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Nome Completo</label>
+                    <input id="guard-name" type="text" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">E-mail</label>
+                    <input id="guard-email" type="email" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Status</label>
+                        <select id="guard-status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Cargo/Papel</label>
+                        <select id="guard-role" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                            <option value="guard">Guarda/Vigilante</option>
+                            <option value="admin">Administrador</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-guard')" class="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-sm font-semibold rounded-xl">Confirmar Cadastro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CADASTRO DE CHECKPOINTS (ADMIN) -->
+    <div id="modal-checkpoint" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="font-bold text-slate-800">Cadastrar Ponto de Patrulha</h4>
+                <button onclick="closeModal('modal-checkpoint')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-checkpoint" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Identificação do Ponto</label>
+                    <input id="cp-name" type="text" placeholder="Ex: Laboratório de GTI" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Localização (Setor/Bloco)</label>
+                    <input id="cp-location" type="text" placeholder="Ex: Bloco B - Piso Superior" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Código Identificador (QR/Tag)</label>
+                    <input id="cp-code" type="text" placeholder="Ex: CP-GTI-01" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-checkpoint')" class="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-sm font-semibold rounded-xl">Criar Ponto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CADASTRO DE INCIDENTES (GUARDA / ADMIN) -->
+    <div id="modal-incident" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="font-bold text-slate-800">Reportar Novo Incidente</h4>
+                <button onclick="closeModal('modal-incident')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-incident" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Título do Evento</label>
+                    <input id="inc-title" type="text" required placeholder="Ex: Vazamento de água bloco A" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Categoria do Risco</label>
+                        <select id="inc-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                            <option value="Estrutura">Estrutura/Avaria</option>
+                            <option value="Negligência">Negligência</option>
+                            <option value="Invasão">Invasão/Presença Indevida</option>
+                            <option value="Elétrica">Elétrica/Iluminação</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Prioridade</label>
+                        <select id="inc-priority" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média">Média</option>
+                            <option value="Alta">Alta</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Explicação Detalhada</label>
+                    <textarea id="inc-description" rows="3" required placeholder="Forneça relatos e pontos de referência precisos..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm resize-none"></textarea>
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-incident')" class="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-sm font-semibold rounded-xl">Gravar e Enviar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CADASTRO DE ESCALA (ADMIN) -->
+    <div id="modal-shift" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="font-bold text-slate-800">Definir Escala de Turno</h4>
+                <button onclick="closeModal('modal-shift')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-shift" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Escolher Vigilante</label>
+                    <select id="shift-guard-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Dias de Turno</label>
+                    <input id="shift-days" type="text" placeholder="Ex: Sábados e Domingos" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Horário de Atuação</label>
+                        <input id="shift-time" type="text" placeholder="Ex: 06:00 - 18:00" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Local Designado</label>
+                        <input id="shift-zone" type="text" placeholder="Ex: Área Externa / Estacionamento" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-red-500 text-sm">
+                    </div>
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-shift')" class="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-sm font-semibold rounded-xl">Definir Escala</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE VISUALIZAÇÃO DE QR CODE (ADMIN / GUARDA) -->
+    <div id="modal-qrcode" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full overflow-hidden text-center p-6 space-y-4">
+            <h4 class="font-bold text-slate-800" id="qr-modal-title">Tag QR</h4>
+            <div class="flex items-center justify-center border border-slate-100 p-4 bg-slate-50 rounded-xl">
+                <img id="qr-modal-image" src="" alt="Código de Patrulha FATEC" class="w-48 h-48">
+            </div>
+            <p class="text-xs text-slate-400">Posicione esta tag física no local de varredura correspondente.</p>
+            <button onclick="closeModal('modal-qrcode')" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-sm font-semibold transition-colors">Fechar</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE SCANNER SIMULADO (GUARDA) -->
+    <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-slate-900/95 flex flex-col items-center justify-center p-4">
+        <div class="max-w-md w-full flex flex-col items-center space-y-6 text-center">
+            <h4 class="text-white text-lg font-bold flex items-center gap-2"><i data-lucide="scan" class="text-red-500 animate-pulse"></i> Efetuando Reconhecimento de QR Tag</h4>
+            
+            <div class="relative w-64 h-64 border-2 border-red-500 rounded-2xl overflow-hidden bg-black flex items-center justify-center shadow-2xl">
+                <div class="absolute inset-x-0 h-0.5 bg-red-500 shadow-[0_0_10px_#ef4444] scanner-line"></div>
+                <div class="border border-white/20 w-40 h-40 rounded-xl flex items-center justify-center">
+                    <i data-lucide="qr-code" class="w-16 h-16 text-slate-700/60"></i>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400 max-w-xs">Aproxime o dispositivo móvel do sensor/imagem eletrônica de testes.</p>
+            <button onclick="cancelScan()" class="bg-white/10 hover:bg-white/20 text-white px-5 py-2 rounded-xl text-xs font-semibold transition-colors">Suspender Validação</button>
+        </div>
+    </div>
+
+    <!-- LOGICA SCRIPT - FRONTEND SPA E BACKEND LOCALSTORAGE -->
+    <script>
+        // BANCO DE DADOS PADRÃO INTEGRADO
+        const SYSTEM_DEFAULT_DB = {
+            users: [
+                { id: "1", name: "João Paulo Ornellas", email: "admin@fatec.br", password: "admin", role: "admin", status: "Ativo" },
+                { id: "2", name: "Guarda Silva", email: "guarda@fatec.br", password: "1234", role: "guard", status: "Ativo" },
+                { id: "3", name: "Guarda Santos", email: "santos@fatec.br", password: "1234", role: "guard", status: "Ativo" }
+            ],
+            checkpoints: [
+                { id: "CP01", name: "Entrada Principal - Portaria", location: "Bloco Administrativo", lat: -22.3021, lng: -48.5529, code: "PORT-01" },
+                { id: "CP02", name: "Laboratórios de Informática (GTI)", location: "Bloco B", lat: -22.3025, lng: -48.5532, code: "LAB-02" },
+                { id: "CP03", name: "Biblioteca Central", location: "Bloco Central", lat: -22.3018, lng: -48.5525, code: "BIB-03" },
+                { id: "CP04", name: "Estacionamento Geral", location: "Área Externa", lat: -22.3030, lng: -48.5540, code: "EST-04" }
+            ],
+            patrols: [
+                { id: "P01", guardId: "2", guardName: "Guarda Silva", startTime: "2026-05-26T18:30:00.000Z", endTime: "2026-05-26T19:45:00.000Z", status: "Finalizada", checkpointsScanned: ["CP01", "CP02", "CP03"] }
+            ],
+            incidents: [
+                { id: "INC01", title: "Janela aberta no Lab 3", category: "Negligência", priority: "Média", description: "Encontrada janela do laboratório de informática 3 aberta após as 22h.", status: "Resolvido", reporter: "Guarda Silva", date: "2026-05-26T19:15:00.000Z" },
+                { id: "INC02", title: "Poste de Luz Apagado", category: "Elétrica", priority: "Baixa", description: "Poste do estacionamento de alunos está sem luz.", status: "Pendente", reporter: "Guarda Santos", date: "2026-05-27T01:30:00.000Z" }
+            ],
+            shifts: [
+                { id: "S01", guardId: "2", guardName: "Guarda Silva", day: "Segunda a Sexta", time: "18:00 - 00:00", zone: "Blocos A e B" },
+                { id: "S02", guardId: "3", guardName: "Guarda Santos", day: "Sábado e Domingo", time: "06:00 - 18:00", zone: "Área Externa" }
+            ]
+        };
+
+        const SECURITY_ADMIN_REGISTRATION_KEY = "FATEC123";
+
+        let db = {};
+        let currentUser = null;
+        let activePatrol = null;
+        let activePatrolTimerInterval = null;
+        let roundsChartInstance = null;
+        let incidentChartInstance = null;
+
+        // INICIALIZADORES DO AMBIENTE
+        window.addEventListener('DOMContentLoaded', () => {
+            initDatabase();
+            checkUserSession();
+            lucide.createIcons();
+        });
+
+        function initDatabase() {
+            const stored = localStorage.getItem('guard_track_db');
+            if (!stored) {
+                localStorage.setItem('guard_track_db', JSON.stringify(SYSTEM_DEFAULT_DB));
+                db = SYSTEM_DEFAULT_DB;
+            } else {
+                db = JSON.parse(stored);
+            }
+        }
+
+        function saveDatabase() {
+            localStorage.setItem('guard_track_db', JSON.stringify(db));
+        }
+
+        function resetSystemData() {
+            if (confirm("Gostaria de redefinir o banco local aos valores padrão FATEC? Operações customizadas serão excluídas.")) {
+                localStorage.setItem('guard_track_db', JSON.stringify(SYSTEM_DEFAULT_DB));
+                db = SYSTEM_DEFAULT_DB;
+                showToast("Base de dados resetada!");
+                initDatabase();
+                renderApplicationState();
+            }
+        }
+
+        // ALTERNAR MODOS TELA DE AUTENTICAÇÃO
+        function toggleAuthMode(mode) {
+            if (mode === 'register') {
+                document.getElementById('auth-login-card').classList.add('hidden');
+                document.getElementById('auth-register-card').classList.remove('hidden');
+            } else {
+                document.getElementById('auth-login-card').classList.remove('hidden');
+                document.getElementById('auth-register-card').classList.add('hidden');
+            }
+        }
+
+        function toggleAdminKeyField(role) {
+            const keyDiv = document.getElementById('admin-key-field');
+            if (role === 'admin') {
+                keyDiv.classList.remove('hidden');
+                document.getElementById('reg-admin-key').setAttribute('required', 'true');
+            } else {
+                keyDiv.classList.add('hidden');
+                document.getElementById('reg-admin-key').removeAttribute('required');
+            }
+        }
+
+        // CADASTRO DE NOVAS CONTAS (FUNCIONAL)
+        document.getElementById('register-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-password').value;
+            const role = document.getElementById('reg-role').value;
+
+            // Verificação de E-mail Único
+            if (db.users.find(u => u.email === email)) {
+                showToast("Este endereço de e-mail já está em uso.", "error");
+                return;
+            }
+
+            // Validação de Chave se for Admin
+            if (role === 'admin') {
+                const adminKey = document.getElementById('reg-admin-key').value;
+                if (adminKey !== SECURITY_ADMIN_REGISTRATION_KEY) {
+                    showToast("Chave de Registro Administrativo incorreta.", "error");
+                    return;
+                }
+            }
+
+            const newUser = {
+                id: "U" + Math.floor(Math.random() * 10000),
+                name,
+                email,
+                password,
+                role,
+                status: "Ativo"
+            };
+
+            db.users.push(newUser);
+            saveDatabase();
+            showToast("Usuário cadastrado com sucesso! Faça seu login.");
+            document.getElementById('register-form').reset();
+            toggleAuthMode('login');
+        });
+
+        // TENTATIVA DE LOGIN
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            const user = db.users.find(u => u.email === email && u.password === password);
+
+            if (user) {
+                if (user.status !== "Ativo") {
+                    showToast("Sua conta está inativa. Entre em contato com a administração.", "error");
+                    return;
+                }
+                currentUser = user;
+                sessionStorage.setItem('logged_user', JSON.stringify(user));
+                onLoginVerified();
+                showToast(`Olá, ${user.name}!`);
+            } else {
+                showToast("E-mail ou senha incorretos.", "error");
+            }
+        });
+
+        function quickLogin(role) {
+            if (role === 'admin') {
+                document.getElementById('login-email').value = "admin@fatec.br";
+                document.getElementById('login-password').value = "admin";
+            } else {
+                document.getElementById('login-email').value = "guarda@fatec.br";
+                document.getElementById('login-password').value = "1234";
+            }
+            document.getElementById('login-form').dispatchEvent(new Event('submit'));
+        }
+
+        function checkUserSession() {
+            const saved = sessionStorage.getItem('logged_user');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                onLoginVerified();
+            } else {
+                logout();
+            }
+        }
+
+        // CARGA INTERNA DE ACORDO COM PERFIL SELECIONADO
+        function onLoginVerified() {
+            document.getElementById('section-auth').classList.add('hidden');
+            document.getElementById('main-panel').classList.remove('hidden');
+
+            // Ajustar visual e botões baseado no cargo
+            const avatarContainer = document.getElementById('avatar-container');
+            if (currentUser.role === 'admin') {
+                avatarContainer.className = "w-10 h-10 rounded-full flex items-center justify-center border border-red-500 bg-red-950/40";
+                document.getElementById('user-display-role').innerText = "Coordenador / Admin";
+                document.getElementById('user-display-role').className = "text-xs font-bold text-red-500 uppercase tracking-wider";
+                document.getElementById('admin-reset-btn').classList.remove('hidden');
+            } else {
+                avatarContainer.className = "w-10 h-10 rounded-full flex items-center justify-center border border-blue-500 bg-blue-950/40";
+                document.getElementById('user-display-role').innerText = "Vigilante / Segurança";
+                document.getElementById('user-display-role').className = "text-xs font-bold text-blue-500 uppercase tracking-wider";
+                document.getElementById('admin-reset-btn').classList.add('hidden');
+            }
+
+            document.getElementById('user-display-name').innerText = currentUser.name;
+
+            buildDynamicSidebar();
+            
+            // Administradores são levados para o Dashboard e Vigilantes para o Painel Operacional de Segurança
+            if (currentUser.role === 'admin') {
+                switchView('dashboard');
+            } else {
+                switchView('guard-home');
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('logged_user');
+            currentUser = null;
+            document.getElementById('main-panel').classList.add('hidden');
+            document.getElementById('section-auth').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+            if (activePatrolTimerInterval) {
+                clearInterval(activePatrolTimerInterval);
+            }
+        }
+
+        // CONSTRUÇÃO RESTRITA DA SIDEBAR BASEADO NO PERFIL LOGADO
+        function buildDynamicSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            nav.innerHTML = '';
+
+            if (currentUser.role === 'admin') {
+                nav.innerHTML = `
+                    <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                    </button>
+                    <button onclick="switchView('guards')" id="nav-guards" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="users" class="w-4 h-4"></i> Gestão de Guardas
+                    </button>
+                    <button onclick="switchView('checkpoints')" id="nav-checkpoints" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i> Pontos de Ronda
+                    </button>
+                    <button onclick="switchView('incidents')" id="nav-incidents" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i> Ocorrências
+                    </button>
+                    <button onclick="switchView('shifts')" id="nav-shifts" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="calendar" class="w-4 h-4"></i> Escalas de Turnos
+                    </button>
+                    <button onclick="switchView('about')" id="nav-about" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="info" class="w-4 h-4"></i> Sobre o Projeto
+                    </button>
+                `;
+            } else {
+                nav.innerHTML = `
+                    <button onclick="switchView('guard-home')" id="nav-guard-home" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Painel Operacional
+                    </button>
+                    <button onclick="switchView('patrol-simulation')" id="nav-patrol-simulation" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i> Executar Ronda
+                    </button>
+                    <button onclick="switchView('incidents')" id="nav-incidents" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i> Registrar Ocorrência
+                    </button>
+                    <button onclick="switchView('shifts')" id="nav-shifts" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="calendar" class="w-4 h-4"></i> Minha Escala
+                    </button>
+                    <button onclick="switchView('about')" id="nav-about" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                        <i data-lucide="info" class="w-4 h-4"></i> Sobre o Projeto
+                    </button>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        // SPA ROTAS DE CONTROLE (BARREIRA DE SEGURANÇA INTEGRADA)
+        function switchView(viewId) {
+            // Barreiras rígidas para impedir vigilantes de burlarem telas administrativas de gestão
+            const adminStrictViews = ['dashboard', 'guards', 'checkpoints'];
+            if (currentUser.role !== 'admin' && adminStrictViews.includes(viewId)) {
+                showToast("Acesso restrito ao administrador.", "error");
+                switchView('guard-home');
+                return;
+            }
+
+            // Esconder todas as views estruturais
+            const views = ['dashboard', 'guard-home', 'guards', 'checkpoints', 'patrol-simulation', 'incidents', 'shifts', 'about'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+                
+                const btn = document.getElementById(`nav-${v}`);
+                if (btn) btn.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium";
+            });
+
+            // Exibir a view solicitada
+            const target = document.getElementById(`view-${viewId}`);
+            if (target) target.classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`nav-${viewId}`);
+            if (activeBtn) activeBtn.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-800 text-white transition-all text-sm font-semibold border-l-4 border-red-500";
+
+            // Título Superior Dinâmico
+            const viewTitles = {
+                'dashboard': 'Painel Gerencial de Monitoramento',
+                'guard-home': 'Área Operacional do Vigilante',
+                'guards': 'Gestão de Colaboradores FATEC',
+                'checkpoints': 'Cadastro de Sensores de Ronda (QR Code)',
+                'patrol-simulation': 'Ronda Ativa do Plantão',
+                'incidents': 'Módulo de Ocorrências e Alertas',
+                'shifts': 'Distribuição de Escalas de Serviço',
+                'about': 'FATEC Jahu - GTI'
+            };
+            document.getElementById('view-title').innerText = viewTitles[viewId] || 'Guard-Track';
+
+            renderApplicationState();
+            
+            if (viewId === 'dashboard') {
+                setTimeout(renderCharts, 100);
+            }
+
+            lucide.createIcons();
+        }
+
+        // CARREGAMENTO DOS ESTADOS DO DB
+        function renderApplicationState() {
+            renderDashboardStats();
+            renderDashboardActivity();
+            renderGuardHomeDashboard();
+            renderGuardsList();
+            renderCheckpointsList();
+            renderSimulationSetup();
+            renderActivePatrolList();
+            renderIncidentsList();
+            renderShiftsList();
+            populateSelects();
+        }
+
+        // CONTROLADORES DE MODAIS
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // MÓDULO 1: VIEW PORTAL OPERACIONAL (GUARDA APENAS)
+        function renderGuardHomeDashboard() {
+            if (currentUser.role !== 'guard') return;
+
+            document.getElementById('guard-welcome-title').innerText = `Olá, ${currentUser.name}!`;
+
+            const minhasRondas = db.patrols.filter(p => p.guardId === currentUser.id).length;
+            const minhasOcorrencias = db.incidents.filter(i => i.reporter === currentUser.name).length;
+
+            document.getElementById('guard-stat-rondas').innerText = minhasRondas;
+            document.getElementById('guard-stat-ocorr').innerText = minhasOcorrencias;
+
+            // Renderizar escalas associadas ao guarda
+            const tbody = document.getElementById('guard-home-shifts');
+            tbody.innerHTML = '';
+            
+            const minhasEscalas = db.shifts.filter(s => s.guardId === currentUser.id);
+
+            if (minhasEscalas.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="py-2 text-slate-400 text-xs">Sem escalas agendadas para você.</td></tr>`;
+                return;
+            }
+
+            minhasEscalas.forEach(s => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/20 transition-colors">
+                        <td class="py-2 font-bold text-slate-700">${s.day}</td>
+                        <td class="py-2 text-slate-500 font-mono">${s.time}</td>
+                        <td class="py-2 font-bold text-slate-700">${s.zone}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // MÓDULO 2: VIEW GESTÃO DE GUARDAS (ADMIN APENAS)
+        function renderGuardsList() {
+            if (currentUser.role !== 'admin') return;
+
+            const container = document.getElementById('guards-container');
+            container.innerHTML = '';
+
+            db.users.forEach(guard => {
+                const isUserActive = guard.status === 'Ativo';
+                container.innerHTML += `
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center border border-slate-200">
+                                    <i data-lucide="user" class="w-6 h-6 text-slate-500"></i>
+                                </div>
+                                <div>
+                                    <h5 class="font-bold text-slate-800 text-sm">${guard.name}</h5>
+                                    <span class="text-xs text-slate-400 font-medium">${guard.email}</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full ${guard.role === 'admin' ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}">${guard.role === 'admin' ? 'Admin' : 'Guarda'}</span>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full ${isUserActive ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
+                                <span class="text-xs text-slate-500 font-semibold">${guard.status}</span>
+                            </div>
+                            <button onclick="toggleGuardStatus('${guard.id}')" class="text-xs hover:bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-700 transition-colors">Alternar Status</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleGuardStatus(id) {
+            const user = db.users.find(u => u.id === id);
+            if (user) {
+                if (user.id === currentUser.id) {
+                    showToast("Você não pode inativar o seu próprio usuário logado.", "error");
+                    return;
+                }
+                user.status = user.status === 'Ativo' ? 'Inativo' : 'Ativo';
+                saveDatabase();
+                showToast(`Status do colaborador ${user.name} modificado.`);
+                renderGuardsList();
+            }
+        }
+
+        document.getElementById('form-guard').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('guard-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const status = document.getElementById('guard-status').value;
+            const role = document.getElementById('guard-role').value;
+
+            if (db.users.find(u => u.email === email)) {
+                showToast("Este endereço de e-mail já está cadastrado.", "error");
+                return;
+            }
+
+            const newGuard = {
+                id: "U" + Math.floor(Math.random() * 10000),
+                name,
+                email,
+                password: "123", // senha de segurança inicial padrão
+                role,
+                status
+            };
+
+            db.users.push(newGuard);
+            saveDatabase();
+            closeModal('modal-guard');
+            document.getElementById('form-guard').reset();
+            showToast("Colaborador gravado com sucesso. Senha padrão: '123'");
+            renderGuardsList();
+        });
+
+        // MÓDULO 3: VIEW PONTOS DE RONDA (ADMIN APENAS)
+        function renderCheckpointsList() {
+            if (currentUser.role !== 'admin') return;
+
+            const container = document.getElementById('checkpoints-container');
+            container.innerHTML = '';
+
+            db.checkpoints.forEach(cp => {
+                container.innerHTML += `
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded-lg uppercase tracking-wider">${cp.code}</span>
+                                <button onclick="deleteCheckpoint('${cp.id}')" class="text-slate-400 hover:text-red-600 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                            <h5 class="font-bold text-slate-800 text-sm mt-3 leading-tight">${cp.name}</h5>
+                            <p class="text-xs text-slate-400 mt-1 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${cp.location}</p>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t border-slate-100">
+                            <button onclick="viewQRCode('${cp.code}', '${cp.name}')" class="w-full text-xs bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                                <i data-lucide="qr-code" class="w-4 h-4"></i> Visualizar QR Tag
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function viewQRCode(code, name) {
+            const apiURL = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(code)}`;
+            document.getElementById('qr-modal-title').innerText = name;
+            document.getElementById('qr-modal-image').src = apiURL;
+            openModal('modal-qrcode');
+        }
+
+        function deleteCheckpoint(id) {
+            if (confirm("Gostaria de excluir permanentemente essa tag física?")) {
+                db.checkpoints = db.checkpoints.filter(cp => cp.id !== id);
+                saveDatabase();
+                showToast("Ponto de Ronda excluído com sucesso.");
+                renderCheckpointsList();
+            }
+        }
+
+        document.getElementById('form-checkpoint').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('cp-name').value.trim();
+            const location = document.getElementById('cp-location').value.trim();
+            const code = document.getElementById('cp-code').value.trim().toUpperCase();
+
+            if (db.checkpoints.find(c => c.code === code)) {
+                showToast("Já existe um ponto registrado com essa identificação.", "error");
+                return;
+            }
+
+            const newCP = {
+                id: "CP" + Math.floor(Math.random() * 10000),
+                name,
+                location,
+                lat: -22.3021,
+                lng: -48.5529,
+                code
+            };
+
+            db.checkpoints.push(newCP);
+            saveDatabase();
+            closeModal('modal-checkpoint');
+            document.getElementById('form-checkpoint').reset();
+            showToast("Tag eletrônica criada com sucesso!");
+            renderCheckpointsList();
+        });
+
+        // MÓDULO 4: SIMULAÇÃO OPERACIONAL DE RONDA (GUARDA)
+        function renderSimulationSetup() {
+            if (activePatrol) {
+                document.getElementById('sim-start-container').classList.add('hidden');
+                document.getElementById('sim-active-container').classList.remove('hidden');
+            } else {
+                document.getElementById('sim-start-container').classList.remove('hidden');
+                document.getElementById('sim-active-container').classList.add('hidden');
+                document.getElementById('sim-operator-name').innerText = currentUser.name;
+            }
+        }
+
+        function startActivePatrol() {
+            activePatrol = {
+                id: "P" + Math.floor(Math.random() * 10000),
+                guardId: currentUser.id,
+                guardName: currentUser.name,
+                startTime: new Date().toISOString(),
+                checkpointsScanned: []
+            };
+
+            showToast("Patrulha iniciada! Verifique todos os pontos designados.");
+            renderActivePatrolList();
+            renderSimulationSetup();
+            startPatrolTimer();
+        }
+
+        function startPatrolTimer() {
+            const timerEl = document.getElementById('sim-active-timer');
+            let seconds = 0;
+
+            if (activePatrolTimerInterval) clearInterval(activePatrolTimerInterval);
+
+            activePatrolTimerInterval = setInterval(() => {
+                seconds++;
+                const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const secs = String(seconds % 60).padStart(2, '0');
+                timerEl.innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function renderActivePatrolList() {
+            if (!activePatrol) return;
+
+            document.getElementById('sim-active-guard-name').innerText = `Operador: ${activePatrol.guardName}`;
+            const container = document.getElementById('sim-active-checkpoints');
+            container.innerHTML = '';
+
+            db.checkpoints.forEach(cp => {
+                const isScanned = activePatrol.checkpointsScanned.includes(cp.id);
+                container.innerHTML += `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border ${isScanned ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+                        <div>
+                            <span class="text-xs font-semibold ${isScanned ? 'text-emerald-600' : 'text-slate-500'}">${cp.code}</span>
+                            <h6 class="font-bold text-slate-800 text-sm">${cp.name}</h6>
+                        </div>
+                        <div>
+                            ${isScanned ? `
+                                <span class="flex items-center gap-1.5 text-xs text-emerald-600 font-bold bg-emerald-100/50 px-3 py-1.5 rounded-lg">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i> Concluído
+                                </span>
+                            ` : `
+                                <button onclick="triggerSimulatedScan('${cp.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition-all shadow-sm">
+                                    Validar Presença
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        let scanningCPId = null;
+        function triggerSimulatedScan(cpId) {
+            scanningCPId = cpId;
+            openModal('modal-scanner');
+
+            // Simulação de scan de 2 segundos antes de salvar
+            setTimeout(() => {
+                if (scanningCPId === cpId) {
+                    processScan(cpId);
+                }
+            }, 2000);
+        }
+
+        function cancelScan() {
+            scanningCPId = null;
+            closeModal('modal-scanner');
+            showToast("Scanner desconectado.", "error");
+        }
+
+        function processScan(cpId) {
+            closeModal('modal-scanner');
+            const cp = db.checkpoints.find(c => c.id === cpId);
+            
+            if (cp && activePatrol) {
+                if (!activePatrol.checkpointsScanned.includes(cpId)) {
+                    activePatrol.checkpointsScanned.push(cpId);
+                    showToast(`Presença verificada: ${cp.name}`);
+                    renderActivePatrolList();
+                }
+            }
+            scanningCPId = null;
+        }
+
+        function cancelActivePatrol() {
+            if (confirm("Deseja cancelar a ronda ativa? Todos os registros atuais de verificação serão perdidos.")) {
+                activePatrol = null;
+                clearInterval(activePatrolTimerInterval);
+                showToast("Patrulha cancelada.", "error");
+                renderSimulationSetup();
+            }
+        }
+
+        function finishActivePatrol() {
+            if (activePatrol.checkpointsScanned.length === 0) {
+                showToast("É obrigatório validar pelo menos 1 ponto antes de fechar a ronda.", "error");
+                return;
+            }
+
+            if (confirm("Confirmar fechamento e encerramento de patrulha?")) {
+                const patrolRecord = {
+                    ...activePatrol,
+                    endTime: new Date().toISOString(),
+                    status: "Finalizada"
+                };
+
+                db.patrols.push(patrolRecord);
+                saveDatabase();
+                activePatrol = null;
+                clearInterval(activePatrolTimerInterval);
+                showToast("Ronda enviada com sucesso!");
+                renderSimulationSetup();
+                renderApplicationState();
+            }
+        }
+
+        // MÓDULO 5: OCORRÊNCIAS (COMPARTILHADO / REGRA DE NEGÓCIO SEPARADA)
+        let currentIncidentFilter = 'todos';
+
+        function renderIncidentsList() {
+            const tbody = document.getElementById('incidents-table-body');
+            tbody.innerHTML = '';
+
+            let list = db.incidents;
+
+            // Restrição de Segurança: Vigilantes comuns só enxergam as ocorrências que eles mesmos reportaram!
+            if (currentUser.role === 'guard') {
+                list = list.filter(i => i.reporter === currentUser.name);
+            }
+
+            if (currentIncidentFilter !== 'todos') {
+                list = list.filter(i => i.status === currentIncidentFilter);
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 text-xs">Nenhum evento registrado.</td></tr>`;
+                return;
+            }
+
+            list.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            list.forEach(inc => {
+                const badgeColor = inc.status === 'Resolvido' ? 'bg-emerald-50 text-emerald-600' : inc.status === 'Investigando' ? 'bg-amber-50 text-amber-600' : 'bg-red-50 text-red-600';
+                
+                // Administradores podem atualizar status; Vigilantes apenas visualizam
+                const actionControl = currentUser.role === 'admin' ? `
+                    <select onchange="updateIncidentStatus('${inc.id}', this.value)" class="bg-slate-50 border border-slate-200 rounded-lg text-xs p-1 focus:outline-none focus:border-red-500">
+                        <option value="Pendente" ${inc.status === 'Pendente' ? 'selected' : ''}>Pendente</option>
+                        <option value="Investigando" ${inc.status === 'Investigando' ? 'selected' : ''}>Investigar</option>
+                        <option value="Resolvido" ${inc.status === 'Resolvido' ? 'selected' : ''}>Resolvido</option>
+                    </select>
+                ` : `<span class="text-xs text-slate-400 font-semibold italic">Apenas Leitura</span>`;
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/50 transition-colors text-xs">
+                        <td class="p-4 font-bold text-slate-400">${inc.id}</td>
+                        <td class="p-4 text-slate-500">${new Date(inc.date).toLocaleString('pt-BR')}</td>
+                        <td class="p-4">
+                            <h6 class="font-bold text-slate-800 text-sm">${inc.title}</h6>
+                            <p class="text-slate-400 truncate max-w-xs">${inc.description}</p>
+                        </td>
+                        <td class="p-4">
+                            <span class="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full ${inc.priority === 'Alta' ? 'bg-rose-100 text-rose-700' : inc.priority === 'Média' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${inc.priority}</span>
+                        </td>
+                        <td class="p-4 font-semibold text-slate-700">${inc.reporter}</td>
+                        <td class="p-4">
+                            <span class="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full ${badgeColor}">${inc.status}</span>
+                        </td>
+                        <td class="p-4 text-right">${actionControl}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterIncidents(status) {
+            currentIncidentFilter = status;
+            renderIncidentsList();
+        }
+
+        function updateIncidentStatus(id, newStatus) {
+            const inc = db.incidents.find(i => i.id === id);
+            if (inc) {
+                inc.status = newStatus;
+                saveDatabase();
+                showToast(`Status da Ocorrência ${id} modificado.`);
+                renderIncidentsList();
+            }
+        }
+
+        document.getElementById('form-incident').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('inc-title').value.trim();
+            const category = document.getElementById('inc-category').value;
+            const priority = document.getElementById('inc-priority').value;
+            const description = document.getElementById('inc-description').value.trim();
+
+            const newInc = {
+                id: "INC" + Math.floor(Math.random() * 10000),
+                title,
+                category,
+                priority,
+                description,
+                status: "Pendente",
+                reporter: currentUser.name,
+                date: new Date().toISOString()
+            };
+
+            db.incidents.push(newInc);
+            saveDatabase();
+            closeModal('modal-incident');
+            document.getElementById('form-incident').reset();
+            showToast("Relato de sinistro gravado com sucesso.");
+            renderIncidentsList();
+        });
+
+        // MÓDULO 6: ESCALAS DE TURNO (ADMIN / GUARDA)
+        function renderShiftsList() {
+            const tbody = document.getElementById('shifts-table-body');
+            tbody.innerHTML = '';
+
+            // Ocultar coluna de ações no HTML se for Vigilante logado
+            const addBtn = document.getElementById('add-shift-btn');
+            const thAction = document.getElementById('th-shift-action');
+            
+            if (currentUser.role === 'admin') {
+                addBtn.classList.remove('hidden');
+                thAction.classList.remove('hidden');
+            } else {
+                addBtn.classList.add('hidden');
+                thAction.classList.add('hidden');
+            }
+
+            let list = db.shifts;
+            
+            // Vigilantes comuns visualizam apenas as suas escalas na tabela principal de escalas
+            if (currentUser.role === 'guard') {
+                list = list.filter(s => s.guardId === currentUser.id);
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400 text-xs">Sem escalas salvas neste perfil.</td></tr>`;
+                return;
+            }
+
+            list.forEach(sh => {
+                const actionButton = currentUser.role === 'admin' ? `
+                    <td class="p-4 text-right">
+                        <button onclick="deleteShift('${sh.id}')" class="text-slate-400 hover:text-red-600 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                ` : '';
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/50 transition-colors text-xs">
+                        <td class="p-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+                                    <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
+                                </div>
+                                <span class="font-bold text-slate-800">${sh.guardName}</span>
+                            </div>
+                        </td>
+                        <td class="p-4 font-semibold text-slate-600">${sh.day}</td>
+                        <td class="p-4 text-slate-500 font-mono">${sh.time}</td>
+                        <td class="p-4 font-semibold text-slate-700">${sh.zone}</td>
+                        ${actionButton}
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function deleteShift(id) {
+            if (confirm("Gostaria de remover essa escala?")) {
+                db.shifts = db.shifts.filter(s => s.id !== id);
+                saveDatabase();
+                showToast("Escala removida.");
+                renderShiftsList();
+            }
+        }
+
+        document.getElementById('form-shift').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const guardId = document.getElementById('shift-guard-select').value;
+            const guard = db.users.find(u => u.id === guardId);
+            const day = document.getElementById('shift-days').value.trim();
+            const time = document.getElementById('shift-time').value.trim();
+            const zone = document.getElementById('shift-zone').value.trim();
+
+            if (!guard) return;
+
+            const newShift = {
+                id: "S" + Math.floor(Math.random() * 10000),
+                guardId,
+                guardName: guard.name,
+                day,
+                time,
+                zone
+            };
+
+            db.shifts.push(newShift);
+            saveDatabase();
+            closeModal('modal-shift');
+            document.getElementById('form-shift').reset();
+            showToast("Turno cadastrado!");
+            renderShiftsList();
+        });
+
+        // METODOS AUXILIARES: POVOAMENTO E METRICAS GERAIS (ADMIN)
+        function renderDashboardStats() {
+            if (currentUser.role !== 'admin') return;
+
+            const totalGuards = db.users.filter(u => u.role === 'guard').length;
+            const checkpoints = db.checkpoints.length;
+            const patrols = db.patrols.length;
+            const activeIncidents = db.incidents.filter(i => i.status !== 'Resolvido').length;
+
+            document.getElementById('stat-guards').innerText = totalGuards;
+            document.getElementById('stat-checkpoints').innerText = checkpoints;
+            document.getElementById('stat-patrols').innerText = patrols;
+            document.getElementById('stat-incidents').innerText = activeIncidents;
+        }
+
+        function renderDashboardActivity() {
+            if (currentUser.role !== 'admin') return;
+
+            const tbody = document.getElementById('dashboard-activity-log');
+            tbody.innerHTML = '';
+
+            const events = [];
+            db.patrols.forEach(p => {
+                events.push({
+                    date: new Date(p.startTime),
+                    user: p.guardName,
+                    action: "Efetuou Ronda Completa",
+                    metric: `${p.checkpointsScanned.length} Pontos Validados`
+                });
+            });
+
+            db.incidents.forEach(i => {
+                events.push({
+                    date: new Date(i.date),
+                    user: i.reporter,
+                    action: `Registrou Sinistro: "${i.title}"`,
+                    metric: `Urgência ${i.priority}`
+                });
+            });
+
+            events.sort((a, b) => b.date - a.date);
+
+            if (events.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400 text-xs">Sem registros de atividade.</td></tr>`;
+                return;
+            }
+
+            events.slice(0, 5).forEach(e => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
+                        <td class="py-3 text-slate-500">${e.date.toLocaleString('pt-BR')}</td>
+                        <td class="py-3 font-semibold text-slate-700">${e.user}</td>
+                        <td class="py-3 text-slate-600">${e.action}</td>
+                        <td class="py-3 text-right font-bold text-slate-400">${e.metric}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function populateSelects() {
+            const select = document.getElementById('shift-guard-select');
+            if (select) {
+                select.innerHTML = '';
+                const guards = db.users.filter(u => u.role === 'guard');
+                guards.forEach(g => {
+                    select.innerHTML += `<option value="${g.id}">${g.name}</option>`;
+                });
+            }
+        }
+
+        // GRÁFICOS (CHART.JS)
+        function renderCharts() {
+            if (currentUser.role !== 'admin') return;
+
+            const ctx1 = document.getElementById('roundsChart');
+            const ctx2 = document.getElementById('incidentChart');
+
+            if (!ctx1 || !ctx2) return;
+
+            if (roundsChartInstance) roundsChartInstance.destroy();
+            if (incidentChartInstance) incidentChartInstance.destroy();
+
+            // Mapeamento de Scans
+            const scans = {};
+            db.checkpoints.forEach(cp => { scans[cp.name] = 0; });
+            db.patrols.forEach(p => {
+                p.checkpointsScanned.forEach(cpId => {
+                    const checkpoint = db.checkpoints.find(c => c.id === cpId);
+                    if (checkpoint) {
+                        scans[checkpoint.name] = (scans[checkpoint.name] || 0) + 1;
+                    }
+                });
+            });
+
+            roundsChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(scans),
+                    datasets: [{
+                        label: 'Verificações',
+                        data: Object.values(scans),
+                        backgroundColor: '#1e3a8a',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+
+            // Mapeamento de Ocorrências
+            const cat = { 'Estrutura': 0, 'Negligência': 0, 'Invasão': 0, 'Elétrica': 0, 'Outros': 0 };
+            db.incidents.forEach(i => {
+                if (cat[i.category] !== undefined) cat[i.category]++;
+            });
+
+            incidentChartInstance = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(cat),
+                    datasets: [{
+                        data: Object.values(cat),
+                        backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#6366f1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, fontSize: 10 } } }
+                }
+            });
+        }
+
+        // MÉTODOS DE TOAST (NOTIFICAÇÕES FLUTUANTES)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-octagon' : 'info';
+
+            toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-white transform translate-y-2 opacity-0 transition-all duration-300 ${bgClass}`;
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-4 h-4"></i>
+                <span class="text-xs font-semibold">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => { toast.classList.remove('translate-y-2', 'opacity-0'); }, 50);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
+

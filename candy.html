@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Doce Aventura Premium - Match 3</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle, #2a1b4e 0%, #110925 100%);
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            height: 100dvh; /* Altura dinâmica para navegadores móveis */
+            overflow: hidden;
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 10px;
+            width: 100%;
+            height: 100%;
+            max-width: 100vw;
+            max-height: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            width: min(90vw, 65vh); /* Alinha exatamente com a largura do tabuleiro */
+            max-width: 540px;
+            gap: 15px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 8px 12px;
+            flex: 1;
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .stat-box .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #bfaaff;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .stat-box .value {
+            font-size: min(1.8rem, 6vw);
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            line-height: 1.2;
+        }
+
+        .canvas-container {
+            position: relative;
+            background: rgba(13, 5, 29, 0.6);
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            width: min(90vw, 65vh); /* Sizing adaptável e fluido mantendo quadrado perfeito */
+            height: min(90vw, 65vh);
+            max-width: 540px;
+            max-height: 540px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(13, 5, 29, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay h2 {
+            font-size: min(8vw, 2.5rem);
+            margin: 0;
+            font-weight: 800;
+            background: linear-gradient(45deg, #ff4e50, #f9d423);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .overlay p {
+            margin: 0;
+            color: #bfaaff;
+            font-size: min(4vw, 1.1rem);
+        }
+
+        .final-score {
+            font-size: min(14vw, 4rem);
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255,255,255,0.4);
+            line-height: 1.1;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #6c5ce7, #a8a5e6);
+            color: white;
+            border: none;
+            padding: min(3.5vw, 14px) min(10vw, 40px);
+            font-size: min(4.5vw, 1.1rem);
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(108, 92, 231, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 30px rgba(108, 92, 231, 0.6);
+        }
+
+        .restart-btn:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <div class="header">
+            <div class="stat-box">
+                <span class="label">Pontos</span>
+                <span id="score" class="value">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="label">Jogadas</span>
+                <span id="moves" class="value">20</span>
+            </div>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="560" height="560"></canvas>
+            <div id="game-over-overlay" class="overlay">
+                <h2>Fim de Jogo!</h2>
+                <p>Pontuação Final</p>
+                <div id="final-score" class="final-score">0</div>
+                <button id="restart-btn" class="restart-btn">Jogar Novamente</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configurações Globais
+        const GRID_SIZE = 8;
+        const TILE_SIZE = 70; // Resolução lógica interna
+        const COLORS = ["#FF4B4B", "#1E90FF", "#FFD200", "#2ED573", "#9b5DE5", "#FF9F43"];
+        
+        let canvas, ctx;
+        let board = [];
+        let score = 0;
+        let movesLeft = 20;
+        let gameState = 'IDLE'; 
+        
+        let selectedTile = null;
+        let isMouseDown = false;
+        let startTile = null;
+        
+        let activeSwap = null; 
+        let lastSwappedTiles = null; 
+        let fallingTiles = [];
+        let matchAnimProgress = 0;
+        let particles = [];
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.alpha = 1;
+                this.color = color;
+                this.size = Math.random() * 4 + 2;
+                this.decay = Math.random() * 0.025 + 0.015;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.12; 
+                this.alpha -= this.decay;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        window.onload = () => {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Ouvintes de Eventos (Mouse)
+            canvas.addEventListener('mousedown', handleInputStart);
+            canvas.addEventListener('mousemove', handleInputMove);
+            window.addEventListener('mouseup', handleInputEnd);
+            
+            // Ouvintes de Eventos (Touch/Mobile)
+            canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInputStart(e); }, { passive: false });
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleInputMove(e); }, { passive: false });
+            window.addEventListener('touchend', handleInputEnd);
+            
+            document.getElementById('restart-btn').addEventListener('click', restartGame);
+            
+            restartGame();
+            requestAnimationFrame(gameLoop);
+        };
+
+        function restartGame() {
+            score = 0;
+            movesLeft = 20;
+            selectedTile = null;
+            activeSwap = null;
+            lastSwappedTiles = null;
+            fallingTiles = [];
+            particles = [];
+            document.getElementById('game-over-overlay').classList.remove('visible');
+            updateUI();
+            initBoard();
+            gameState = 'IDLE';
+        }
+
+        function initBoard() {
+            for (let r = 0; r < GRID_SIZE; r++) {
+                board[r] = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let type;
+                    do {
+                        type = Math.floor(Math.random() * COLORS.length);
+                    } while (
+                        (c >= 2 && board[r][c-1].type === type && board[r][c-2].type === type) ||
+                        (r >= 2 && board[r-1][c].type === type && board[r-2][c].type === type)
+                    );
+                    
+                    board[r][c] = {
+                        r: r,
+                        c: c,
+                        x: c * TILE_SIZE,
+                        y: r * TILE_SIZE,
+                        targetX: c * TILE_SIZE,
+                        targetY: r * TILE_SIZE,
+                        type: type,
+                        special: null, // "striped-h", "striped-v" ou "color-bomb"
+                        isMatched: false,
+                        scale: 1,
+                        opacity: 1
+                    };
+                }
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('moves').innerText = movesLeft;
+        }
+
+        // Mapeamento dinâmico de coordenadas físicas
+        function getMousePos(canvas, evt) {
+            let rect = canvas.getBoundingClientRect();
+            let scaleX = canvas.width / rect.width;
+            let scaleY = canvas.height / rect.height;
+            
+            let clientX = 0;
+            let clientY = 0;
+            
+            if (evt.touches && evt.touches.length > 0) {
+                clientX = evt.touches[0].clientX;
+                clientY = evt.touches[0].clientY;
+            } else {
+                clientX = evt.clientX;
+                clientY = evt.clientY;
+            }
+            
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function handleInputStart(e) {
+            if (gameState !== 'IDLE') return;
+            isMouseDown = true;
+            let pos = getMousePos(canvas, e);
+            let c = Math.floor(pos.x / TILE_SIZE);
+            let r = Math.floor(pos.y / TILE_SIZE);
+            
+            if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+                startTile = { r, c };
+                
+                if (selectedTile) {
+                    if (isAdjacent(selectedTile, startTile)) {
+                        swapTiles(board[selectedTile.r][selectedTile.c], board[startTile.r][startTile.c]);
+                        selectedTile = null;
+                    } else {
+                        selectedTile = { r, c };
+                    }
+                } else {
+                    selectedTile = { r, c };
+                }
+            }
+        }
+
+        function handleInputMove(e) {
+            if (!isMouseDown || gameState !== 'IDLE' || !startTile) return;
+            let pos = getMousePos(canvas, e);
+            let c = Math.floor(pos.x / TILE_SIZE);
+            let r = Math.floor(pos.y / TILE_SIZE);
+            
+            if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+                if ((r !== startTile.r || c !== startTile.c) && isAdjacent(startTile, { r, c })) {
+                    swapTiles(board[startTile.r][startTile.c], board[r][c]);
+                    selectedTile = null;
+                    isMouseDown = false;
+                    startTile = null;
+                }
+            }
+        }
+
+        function handleInputEnd() {
+            isMouseDown = false;
+        }
+
+        function isAdjacent(t1, t2) {
+            let dr = Math.abs(t1.r - t2.r);
+            let dc = Math.abs(t1.c - t2.c);
+            return (dr === 1 && dc === 0) || (dr === 0 && dc === 1);
+        }
+
+        function swapTiles(t1, t2) {
+            lastSwappedTiles = { t1, t2 };
+            let isColorBombSwap = (t1.special === 'color-bomb' || t2.special === 'color-bomb');
+
+            activeSwap = {
+                tile1: t1,
+                tile2: t2,
+                t1Start: { x: t1.x, y: t1.y },
+                t2Start: { x: t2.x, y: t2.y },
+                t1End: { x: t2.x, y: t2.y },
+                t2End: { x: t1.x, y: t1.y },
+                progress: 0,
+                isColorBombSwap: isColorBombSwap
+            };
+            gameState = 'SWAPPING';
+        }
+
+        // Detecção de combinações lineares e registro de novos itens especiais
+        function checkAndMarkMatches() {
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (board[r][c]) board[r][c].isMatched = false;
+                }
+            }
+
+            let hMatches = [];
+            let vMatches = [];
+
+            // Varredura Horizontal
+            for (let r = 0; r < GRID_SIZE; r++) {
+                let match = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let tile = board[r][c];
+                    if (!tile) {
+                        if (match.length >= 3) hMatches.push(match);
+                        match = [];
+                        continue;
+                    }
+                    if (match.length === 0) {
+                        match.push(tile);
+                    } else {
+                        if (tile.type === match[0].type && tile.special !== 'color-bomb' && match[0].special !== 'color-bomb') {
+                            match.push(tile);
+                        } else {
+                            if (match.length >= 3) hMatches.push(match);
+                            match = [tile];
+                        }
+                    }
+                }
+                if (match.length >= 3) hMatches.push(match);
+            }
+
+            // Varredura Vertical
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let match = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    let tile = board[r][c];
+                    if (!tile) {
+                        if (match.length >= 3) vMatches.push(match);
+                        match = [];
+                        continue;
+                    }
+                    if (match.length === 0) {
+                        match.push(tile);
+                    } else {
+                        if (tile.type === match[0].type && tile.special !== 'color-bomb' && match[0].special !== 'color-bomb') {
+                            match.push(tile);
+                        } else {
+                            if (match.length >= 3) vMatches.push(match);
+                            match = [tile];
+                        }
+                    }
+                }
+                if (match.length >= 3) vMatches.push(match);
+            }
+
+            let matchesFound = 0;
+            let specialGenerations = []; 
+
+            let actionCoords = [];
+            if (lastSwappedTiles) {
+                actionCoords = [
+                    { r: lastSwappedTiles.t1.r, c: lastSwappedTiles.t1.c },
+                    { r: lastSwappedTiles.t2.r, c: lastSwappedTiles.t2.c }
+                ];
+            }
+
+            for (let match of hMatches) {
+                let len = match.length;
+                let creator = null;
+
+                for (let coord of actionCoords) {
+                    creator = match.find(t => t.r === coord.r && t.c === coord.c);
+                    if (creator) break;
+                }
+                if (!creator) creator = match[Math.floor(len / 2)];
+
+                if (len === 4) {
+                    specialGenerations.push({ tile: creator, special: 'striped-h' });
+                } else if (len >= 5) {
+                    specialGenerations.push({ tile: creator, special: 'color-bomb' });
+                }
+
+                for (let tile of match) {
+                    tile.isMatched = true;
+                    matchesFound++;
+                }
+            }
+
+            for (let match of vMatches) {
+                let len = match.length;
+                let creator = null;
+
+                for (let coord of actionCoords) {
+                    creator = match.find(t => t.r === coord.r && t.c === coord.c);
+                    if (creator) break;
+                }
+                if (!creator) creator = match[Math.floor(len / 2)];
+
+                if (len === 4) {
+                    specialGenerations.push({ tile: creator, special: 'striped-v' });
+                } else if (len >= 5) {
+                    specialGenerations.push({ tile: creator, special: 'color-bomb' });
+                }
+
+                for (let tile of match) {
+                    tile.isMatched = true;
+                    matchesFound++;
+                }
+            }
+
+            for (let gen of specialGenerations) {
+                let t = gen.tile;
+                t.isMatched = false; 
+                t.special = gen.special;
+            }
+
+            return matchesFound;
+        }
+
+        // Lógica de Ativação do Doce Listrado (Horizontal/Vertical) de forma recursiva
+        function triggerSpecialExplosion(r, c, specialType) {
+            if (specialType === 'striped-h') {
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    let tile = board[r][col];
+                    if (tile && !tile.isMatched) {
+                        tile.isMatched = true;
+                        // Se atingir outro doce especial, ativa-o de forma encadeada imediata
+                        if (tile.special) {
+                            tile.specialTriggered = true;
+                            triggerSpecialExplosion(tile.r, tile.c, tile.special);
+                        }
+                    }
+                }
+            } else if (specialType === 'striped-v') {
+                for (let row = 0; row < GRID_SIZE; row++) {
+                    let tile = board[row][c];
+                    if (tile && !tile.isMatched) {
+                        tile.isMatched = true;
+                        if (tile.special) {
+                            tile.specialTriggered = true;
+                            triggerSpecialExplosion(tile.r, tile.c, tile.special);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Resolver os efeitos em cascata de todos os itens especiais no tabuleiro
+        function resolveSpecialCandies() {
+            let newlyMatched = true;
+            while (newlyMatched) {
+                newlyMatched = false;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        let tile = board[r][c];
+                        if (tile && tile.isMatched && tile.special && !tile.specialTriggered) {
+                            tile.specialTriggered = true;
+                            triggerSpecialExplosion(r, c, tile.special);
+                            newlyMatched = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // FUNÇÃO DE FEEDBACK CENTRALIZADA: Gera partículas para TODOS os blocos destruídos simultaneamente
+        function spawnExplosionParticlesForMatches() {
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let tile = board[r][c];
+                    if (tile && tile.isMatched && !tile.particleSpawned) {
+                        tile.particleSpawned = true; // Evita duplicação de feedback visual
+                        createExplosionParticles(tile.x + TILE_SIZE / 2, tile.y + TILE_SIZE / 2, tile.type);
+                    }
+                }
+            }
+        }
+
+        function setupFalling() {
+            fallingTiles = [];
+            
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let emptySpaces = 0;
+                for (let r = GRID_SIZE - 1; r >= 0; r--) {
+                    if (board[r][c] === null) {
+                        emptySpaces++;
+                    } else if (emptySpaces > 0) {
+                        let tile = board[r][c];
+                        tile.targetY = (r + emptySpaces) * TILE_SIZE;
+                        tile.r = r + emptySpaces;
+                        board[r + emptySpaces][c] = tile;
+                        board[r][c] = null;
+                        fallingTiles.push(tile);
+                    }
+                }
+                
+                for (let i = 0; i < emptySpaces; i++) {
+                    let targetRow = emptySpaces - 1 - i;
+                    let startY = - (i + 1) * TILE_SIZE;
+                    let targetY = targetRow * TILE_SIZE;
+                    let type = Math.floor(Math.random() * COLORS.length);
+                    
+                    let newTile = {
+                        r: targetRow,
+                        c: c,
+                        x: c * TILE_SIZE,
+                        y: startY,
+                        targetX: c * TILE_SIZE,
+                        targetY: targetY,
+                        type: type,
+                        special: null,
+                        isMatched: false,
+                        scale: 1,
+                        opacity: 1
+                    };
+                    board[targetRow][c] = newTile;
+                    fallingTiles.push(newTile);
+                }
+            }
+            
+            if (fallingTiles.length > 0) {
+                gameState = 'FALLING';
+            } else {
+                checkChainMatches();
+            }
+        }
+
+        function checkChainMatches() {
+            let matchCount = checkAndMarkMatches();
+            if (matchCount > 0) {
+                resolveSpecialCandies();
+                spawnExplosionParticlesForMatches(); // Feedback visual instantâneo na reação em cadeia
+                gameState = 'MATCHING';
+                matchAnimProgress = 0;
+            } else {
+                if (movesLeft <= 0) {
+                    gameState = 'GAMEOVER';
+                    showGameOver();
+                } else {
+                    gameState = 'IDLE';
+                }
+            }
+        }
+
+        function showGameOver() {
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('game-over-overlay').classList.add('visible');
+        }
+
+        // Helpers de Desenho Procedural no Canvas
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function darkenColor(hex, percent) {
+            let num = parseInt(hex.replace("#",""), 16),
+            amt = Math.round(2.55 * percent),
+            R = (num >> 16) - amt,
+            G = (num >> 8 & 0x00FF) - amt,
+            B = (num & 0x0000FF) - amt;
+            return "#" + (0x1000000 + (R<0?0:R>255?255:R)*0x10000 + (G<0?0:G>255?255:G)*0x100 + (B<0?0:B>255?255:B)).toString(16).slice(1);
+        }
+
+        function drawCircle(ctx, x, y, r, color) {
+            let grad = ctx.createRadialGradient(x-r*0.2, y-r*0.2, r*0.1, x, y, r);
+            grad.addColorStop(0, '#FFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, darkenColor(color, 40));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawSquare(ctx, x, y, size, color) {
+            let grad = ctx.createLinearGradient(x - size/2, y - size/2, x + size/2, y + size/2);
+            grad.addColorStop(0, '#FFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, darkenColor(color, 40));
+            ctx.fillStyle = grad;
+            drawRoundedRect(ctx, x - size/2, y - size/2, size, size, 12);
+            ctx.fill();
+        }
+
+        function drawTriangle(ctx, x, y, size, color) {
+            let grad = ctx.createLinearGradient(x, y - size/2, x, y + size/2);
+            grad.addColorStop(0, '#FFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, darkenColor(color, 40));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 0.6);
+            ctx.lineTo(x + size * 0.6, y + size * 0.5);
+            ctx.lineTo(x - size * 0.6, y + size * 0.5);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawDiamond(ctx, x, y, size, color) {
+            let grad = ctx.createLinearGradient(x, y - size/2, x, y + size/2);
+            grad.addColorStop(0, '#FFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, darkenColor(color, 40));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size/2);
+            ctx.lineTo(x + size/2, y);
+            ctx.lineTo(x, y + size/2);
+            ctx.lineTo(x - size/2, y);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius, color) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            let step = Math.PI / spikes;
+
+            let grad = ctx.createRadialGradient(cx, cy, innerRadius * 0.2, cx, cy, outerRadius);
+            grad.addColorStop(0, '#FFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, darkenColor(color, 40));
+            ctx.fillStyle = grad;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawHexagon(ctx, x, y, size, color) {
+            let grad = ctx.createLinearGradient(x, y - size, x, y + size);
+            grad.addColorStop(0, '#FFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, darkenColor(color, 40));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                let angle = (Math.PI / 3) * i;
+                ctx.lineTo(x + size * Math.cos(angle), y + size * Math.sin(angle));
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Renderizador unificado de doces
+        function drawCandy(ctx, tile) {
+            ctx.save();
+            ctx.translate(tile.x + TILE_SIZE / 2, tile.y + TILE_SIZE / 2);
+            ctx.scale(tile.scale, tile.scale);
+            ctx.globalAlpha = tile.opacity;
+            
+            const r = TILE_SIZE * 0.35;
+            
+            if (tile.special === 'color-bomb') {
+                // Desenha a base da Bomba de Cor
+                let grad = ctx.createRadialGradient(-r*0.3, -r*0.3, r*0.1, 0, 0, r);
+                grad.addColorStop(0, '#FFFFFF');
+                grad.addColorStop(0.2, '#FFD200'); 
+                grad.addColorStop(0.4, '#FF4B4B'); 
+                grad.addColorStop(0.6, '#9b5DE5'); 
+                grad.addColorStop(0.8, '#1E90FF'); 
+                grad.addColorStop(1, '#0c051d');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Desenha os granulados coloridos
+                ctx.fillStyle = "#FFD200";
+                ctx.beginPath(); ctx.arc(-r*0.4, r*0.3, r*0.12, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#FF4B4B";
+                ctx.beginPath(); ctx.arc(r*0.4, -r*0.2, r*0.1, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#2ED573";
+                ctx.beginPath(); ctx.arc(-r*0.2, -r*0.4, r*0.11, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#1E90FF";
+                ctx.beginPath(); ctx.arc(r*0.3, r*0.4, r*0.09, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#9b5DE5";
+                ctx.beginPath(); ctx.arc(0, r*0.1, r*0.13, 0, Math.PI*2); ctx.fill();
+                
+                // Anel pulsante de cores ao redor
+                let time = Date.now() * 0.005;
+                ctx.strokeStyle = `hsl(${Math.floor(time * 50) % 360}, 100%, 75%)`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 1.2 + Math.sin(time) * 2, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                let color = COLORS[tile.type];
+                switch(tile.type) {
+                    case 0:
+                        drawCircle(ctx, 0, 0, r, color);
+                        break;
+                    case 1:
+                        drawSquare(ctx, 0, 0, r * 1.5, color);
+                        break;
+                    case 2:
+                        drawTriangle(ctx, 0, 0, r * 1.6, color);
+                        break;
+                    case 3:
+                        drawDiamond(ctx, 0, 0, r * 1.6, color);
+                        break;
+                    case 4:
+                        drawStar(ctx, 0, 0, 5, r * 1.1, r * 0.5, color);
+                        break;
+                    case 5:
+                        drawHexagon(ctx, 0, 0, r * 1.1, color);
+                        break;
+                }
+                
+                // Overlays específicos para os Doces Listrados procedurais
+                if (tile.special === 'striped-h') {
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.8, -r * 0.3);
+                    ctx.lineTo(r * 0.8, -r * 0.3);
+                    ctx.moveTo(-r * 0.8, 0);
+                    ctx.lineTo(r * 0.8, 0);
+                    ctx.moveTo(-r * 0.8, r * 0.3);
+                    ctx.lineTo(r * 0.8, r * 0.3);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (tile.special === 'striped-v') {
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.3, -r * 0.8);
+                    ctx.lineTo(-r * 0.3, r * 0.8);
+                    ctx.moveTo(0, -r * 0.8);
+                    ctx.lineTo(0, r * 0.8);
+                    ctx.moveTo(r * 0.3, -r * 0.8);
+                    ctx.lineTo(r * 0.3, r * 0.8);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            ctx.restore();
+        }
+
+        function drawGridBackground() {
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? "rgba(255, 255, 255, 0.04)" : "rgba(0, 0, 0, 0.15)";
+                    drawRoundedRect(ctx, c * TILE_SIZE + 3, r * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6, 12);
+                    ctx.fill();
+                }
+            }
+        }
+
+        function update() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            if (gameState === 'SWAPPING' || gameState === 'REVERTING') {
+                activeSwap.progress += 0.1; 
+                if (activeSwap.progress >= 1) {
+                    activeSwap.progress = 1;
+                    
+                    activeSwap.tile1.x = activeSwap.t1End.x;
+                    activeSwap.tile1.y = activeSwap.t1End.y;
+                    activeSwap.tile2.x = activeSwap.t2End.x;
+                    activeSwap.tile2.y = activeSwap.t2End.y;
+                    
+                    let r1 = activeSwap.tile1.r, c1 = activeSwap.tile1.c;
+                    let r2 = activeSwap.tile2.r, c2 = activeSwap.tile2.c;
+                    
+                    board[r1][c1] = activeSwap.tile2;
+                    board[r2][c2] = activeSwap.tile1;
+                    
+                    activeSwap.tile1.r = r2; activeSwap.tile1.c = c2;
+                    activeSwap.tile2.r = r1; activeSwap.tile2.c = c1;
+                    
+                    if (gameState === 'REVERTING') {
+                        activeSwap = null;
+                        lastSwappedTiles = null;
+                        gameState = 'IDLE';
+                    } else {
+                        // Resolução Mecânica da Bomba de Cor
+                        if (activeSwap.isColorBombSwap) {
+                            let t1 = activeSwap.tile1;
+                            let t2 = activeSwap.tile2;
+                            t1.isMatched = true;
+                            t2.isMatched = true;
+                            
+                            if (t1.special === 'color-bomb' && t2.special === 'color-bomb') {
+                                for (let r = 0; r < GRID_SIZE; r++) {
+                                    for (let c = 0; c < GRID_SIZE; c++) {
+                                        if (board[r][c]) board[r][c].isMatched = true;
+                                    }
+                                }
+                            } else {
+                                let targetColor = (t1.special === 'color-bomb') ? t2.type : t1.type;
+                                for (let r = 0; r < GRID_SIZE; r++) {
+                                    for (let c = 0; c < GRID_SIZE; c++) {
+                                        if (board[r][c] && board[r][c].type === targetColor) {
+                                            board[r][c].isMatched = true;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            resolveSpecialCandies();
+                            spawnExplosionParticlesForMatches(); // Gera explosões para todas as peças da cor limpa
+                            activeSwap = null;
+                            lastSwappedTiles = null;
+                            gameState = 'MATCHING';
+                            matchAnimProgress = 0;
+                            movesLeft--;
+                            updateUI();
+                        } else {
+                            // Troca de doce comum
+                            let matchesFound = checkAndMarkMatches();
+                            if (matchesFound > 0) {
+                                resolveSpecialCandies();
+                                spawnExplosionParticlesForMatches(); // Gera explosões para a combinação e para os listrados disparados
+                                activeSwap = null;
+                                lastSwappedTiles = null;
+                                gameState = 'MATCHING';
+                                matchAnimProgress = 0;
+                                movesLeft--;
+                                updateUI();
+                            } else {
+                                gameState = 'REVERTING';
+                                activeSwap = {
+                                    tile1: activeSwap.tile2,
+                                    tile2: activeSwap.tile1,
+                                    t1Start: { x: activeSwap.tile2.x, y: activeSwap.tile2.y },
+                                    t2Start: { x: activeSwap.tile1.x, y: activeSwap.tile1.y },
+                                    t1End: { x: activeSwap.tile1.x, y: activeSwap.tile1.y },
+                                    t2End: { x: activeSwap.tile2.x, y: activeSwap.tile2.y },
+                                    progress: 0
+                                };
+                            }
+                        }
+                    }
+                } else {
+                    activeSwap.tile1.x = lerp(activeSwap.t1Start.x, activeSwap.t1End.x, activeSwap.progress);
+                    activeSwap.tile1.y = lerp(activeSwap.t1Start.y, activeSwap.t1End.y, activeSwap.progress);
+                    activeSwap.tile2.x = lerp(activeSwap.t2Start.x, activeSwap.t2End.x, activeSwap.progress);
+                    activeSwap.tile2.y = lerp(activeSwap.t2Start.y, activeSwap.t2End.y, activeSwap.progress);
+                }
+            } else if (gameState === 'MATCHING') {
+                matchAnimProgress += 0.08;
+                if (matchAnimProgress >= 1) {
+                    let pointsGained = 0;
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            if (board[r][c] && board[r][c].isMatched) {
+                                board[r][c] = null;
+                                pointsGained += 50;
+                            }
+                        }
+                    }
+                    score += pointsGained;
+                    updateUI();
+                    setupFalling();
+                } else {
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            if (board[r][c] && board[r][c].isMatched) {
+                                board[r][c].scale = 1 - matchAnimProgress;
+                                board[r][c].opacity = 1 - matchAnimProgress;
+                            }
+                        }
+                    }
+                }
+            } else if (gameState === 'FALLING') {
+                let allDone = true;
+                for (let tile of fallingTiles) {
+                    if (tile.y < tile.targetY) {
+                        if (tile.vy === undefined) tile.vy = 2;
+                        tile.vy += 0.85; 
+                        tile.y += tile.vy;
+                        if (tile.y >= tile.targetY) {
+                            tile.y = tile.targetY;
+                            tile.vy = 0;
+                        } else {
+                            allDone = false;
+                        }
+                    }
+                }
+                if (allDone) {
+                    fallingTiles = [];
+                    checkChainMatches();
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawGridBackground();
+            
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let tile = board[r][c];
+                    if (tile) {
+                        if (activeSwap && (tile === activeSwap.tile1 || tile === activeSwap.tile2)) {
+                            continue;
+                        }
+                        drawCandy(ctx, tile);
+                    }
+                }
+            }
+            
+            if (activeSwap) {
+                drawCandy(ctx, activeSwap.tile1);
+                drawCandy(ctx, activeSwap.tile2);
+            }
+            
+            if (selectedTile && gameState === 'IDLE') {
+                ctx.save();
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+                ctx.lineWidth = 4;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = "white";
+                drawRoundedRect(ctx, selectedTile.c * TILE_SIZE + 3, selectedTile.r * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6, 12);
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            for (let p of particles) {
+                p.draw(ctx);
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function createExplosionParticles(x, y, type) {
+            let color = COLORS[type];
+            for (let i = 0; i < 12; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function lerp(start, end, amt){
+            return (1 - amt) * start + amt * end;
+        }
+    </script>
+</body>
+</html>
